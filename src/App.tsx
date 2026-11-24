@@ -1,0 +1,718 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag, X } from 'lucide-react';
+import {
+  COLLECTIONS,
+  CollectionId,
+  HERO_SLIDES,
+  NavCategory,
+  PRODUCTS,
+  Product,
+  ProductColor,
+  assetUrl,
+} from './data/catalog';
+import { ProductVisual } from './components/ProductVisual';
+import { ProductCard } from './components/ProductCard';
+import { CollectionView } from './components/CollectionView';
+import { ProductDetailModal } from './components/ProductDetailModal';
+import { CartDrawer, CartItem } from './components/CartDrawer';
+
+const NAV_ITEMS: Array<{ id: NavCategory; label: string; href: string }> = [
+  { id: 'NEW', label: 'NEW', href: '#new' },
+  { id: 'BEST', label: 'BEST', href: '#best' },
+  { id: 'EYES', label: 'EYES', href: '#eyes' },
+  { id: 'CUSHION', label: 'CUSHION', href: '#cushion' },
+];
+
+const HERO_INTERVAL_MS = 5000;
+
+export default function App() {
+  const [activeCollection, setActiveCollection] = useState<CollectionId | null>(null);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+  const [activeNav, setActiveNav] = useState<NavCategory | null>(null);
+  const [selectedColors, setSelectedColors] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const product of PRODUCTS) {
+      initial[product.id] = product.colors[0].id;
+    }
+    return initial;
+  });
+
+  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [foundationBannerImgFailed, setFoundationBannerImgFailed] = useState(false);
+  const [heroColorImgFailed, setHeroColorImgFailed] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+
+  // Sync URL hash for collection & section navigation
+  useEffect(() => {
+    const applyHash = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash === 'collection-eye' || hash === 'collection-base') {
+        setActiveCollection(hash);
+        setActiveNav(hash === 'collection-eye' ? 'EYES' : 'CUSHION');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (hash === 'new') {
+        setActiveCollection(null);
+        setActiveNav('NEW');
+        setHeroIndex(0);
+      } else if (hash === 'best') {
+        setActiveCollection(null);
+        setActiveNav('BEST');
+      } else if (hash === 'eyes') {
+        setActiveCollection('collection-eye');
+        setActiveNav('EYES');
+      } else if (hash === 'cushion') {
+        setActiveCollection('collection-base');
+        setActiveNav('CUSHION');
+      } else if (hash === 'home' || hash === '') {
+        setActiveCollection(null);
+        setActiveNav(null);
+      }
+    };
+
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
+    return () => window.removeEventListener('hashchange', applyHash);
+  }, []);
+
+  // Auto-hide toast feedback
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
+  // Auto-advance hero slide over time (pauses on hover/focus or overlays)
+  useEffect(() => {
+    if (activeCollection || detailProduct || cartOpen || isHeroPaused) return;
+    const timer = window.setInterval(() => {
+      setSlideDirection(1);
+      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, HERO_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [activeCollection, detailProduct, cartOpen, isHeroPaused, heroIndex]);
+
+  const handleSelectColor = (productId: string, colorId: string) => {
+    setSelectedColors((prev) => ({ ...prev, [productId]: colorId }));
+  };
+
+  const handleAddToCart = (
+    product: Product,
+    color: ProductColor,
+    quantity = 1,
+  ) => {
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (item) => item.product.id === product.id && item.color.id === color.id,
+      );
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          quantity: next[existingIdx].quantity + quantity,
+        };
+        return next;
+      }
+      return [...prev, { product, color, quantity }];
+    });
+    setToastMessage(`${product.name} (${color.name}) 쇼핑백에 담았습니다.`);
+  };
+
+  const handleUpdateQuantity = (
+    productId: string,
+    colorId: string,
+    delta: number,
+  ) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) =>
+          item.product.id === productId && item.color.id === colorId
+            ? { ...item, quantity: item.quantity + delta }
+            : item,
+        )
+        .filter((item) => item.quantity > 0),
+    );
+  };
+
+  const handleRemoveItem = (productId: string, colorId: string) => {
+    setCartItems((prev) =>
+      prev.filter(
+        (item) => !(item.product.id === productId && item.color.id === colorId),
+      ),
+    );
+  };
+
+  const handleNavigateHome = () => {
+    setActiveCollection(null);
+    setActiveNav(null);
+    window.history.replaceState(null, '', '#home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenCollection = (id: CollectionId) => {
+    setActiveCollection(id);
+    setActiveNav(id === 'collection-eye' ? 'EYES' : 'CUSHION');
+    window.history.replaceState(null, '', `#${id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavClick = (navId: NavCategory) => {
+    setActiveNav(navId);
+    if (navId === 'EYES') {
+      handleOpenCollection('collection-eye');
+      return;
+    }
+    if (navId === 'CUSHION') {
+      handleOpenCollection('collection-base');
+      return;
+    }
+    setActiveCollection(null);
+    window.history.replaceState(null, '', `#${navId.toLowerCase()}`);
+    if (navId === 'NEW') {
+      setHeroIndex(0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.setTimeout(() => {
+      const el = document.getElementById('best-ranking');
+      el?.scrollIntoView({ behavior: 'smooth' });
+    }, 40);
+  };
+
+  const top3Products = useMemo(
+    () =>
+      PRODUCTS.filter((p) => p.rank !== undefined).sort(
+        (a, b) => (a.rank ?? 99) - (b.rank ?? 99),
+      ),
+    [],
+  );
+
+  const currentHeroCollectionId = HERO_SLIDES[heroIndex];
+  const currentHeroMeta = COLLECTIONS[currentHeroCollectionId];
+  const currentHeroProduct =
+    PRODUCTS.find((p) => p.id === currentHeroMeta.heroProductId) ?? PRODUCTS[0];
+  const currentHeroColorId =
+    selectedColors[currentHeroProduct.id] ?? currentHeroProduct.colors[0].id;
+  const currentHeroColor =
+    currentHeroProduct.colors.find((c) => c.id === currentHeroColorId) ??
+    currentHeroProduct.colors[0];
+
+  useEffect(() => {
+    setHeroColorImgFailed(false);
+  }, [currentHeroColor.imageUrl]);
+
+  const currentHeroFullBleedImage =
+    currentHeroCollectionId === 'collection-base' && !foundationBannerImgFailed
+      ? assetUrl('assets/aistudio/image_c3528ab4.png')
+      : currentHeroColor.imageUrl && !heroColorImgFailed
+        ? currentHeroColor.imageUrl
+        : null;
+
+  const totalCartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  return (
+    <div id="home" className="min-h-screen flex flex-col bg-[#FAF9F7] text-[#18171A]">
+      {/* Top Bar Contract: 3 Zones (Wordmark — 5 Nav Links — 1 Primary Action) */}
+      <header className="sticky top-0 z-40 bg-[#FAF9F7]/95 backdrop-blur-sm border-b border-[#E6E1DA]">
+        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+          {/* Zone 1: Brand Wordmark */}
+          <a
+            href="#home"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavigateHome();
+            }}
+            className="font-display text-xl font-bold tracking-[0.08em] text-[#18171A] whitespace-nowrap shrink-0"
+          >
+            CLUB CLIO
+          </a>
+
+          {/* Zone 2: 5 Single-Line Nav Links */}
+          <nav
+            aria-label="주 메뉴"
+            className="hidden md:flex items-center gap-7 text-xs font-semibold tracking-[0.12em] text-[#6A6560]"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNavClick(item.id);
+                  }}
+                  className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b ${
+                    isActive
+                      ? 'text-[#18171A] border-[#18171A]'
+                      : 'border-transparent hover:text-[#18171A]'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: 1 Primary Action */}
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="tabular-nums">쇼핑백 ({totalCartCount})</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      {activeCollection ? (
+        <CollectionView
+          collectionId={activeCollection}
+          selectedColors={selectedColors}
+          onSelectColor={handleSelectColor}
+          onAddToCart={(product, color) => handleAddToCart(product, color, 1)}
+          onBuyNow={(product, color) => {
+            handleAddToCart(product, color, 1);
+            setCartOpen(true);
+          }}
+          onOpenDetail={setDetailProduct}
+          onNavigateHome={handleNavigateHome}
+          onSelectCollection={handleOpenCollection}
+        />
+      ) : (
+        <main className="flex-1">
+          {/* Section 1: Storefront Hero Campaign */}
+          <section
+            className="max-w-[1200px] mx-auto px-6 pt-8 pb-14"
+            onMouseEnter={() => setIsHeroPaused(true)}
+            onMouseLeave={() => setIsHeroPaused(false)}
+            onFocusCapture={() => setIsHeroPaused(true)}
+            onBlurCapture={() => setIsHeroPaused(false)}
+          >
+            <div className="bg-white border border-[#E6E1DA] rounded-2xl overflow-hidden">
+              <AnimatePresence mode="wait" custom={slideDirection}>
+                <motion.div
+                  key={currentHeroCollectionId}
+                  custom={slideDirection}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: slideDirection * 32 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: slideDirection * -32 }
+                  }
+                  transition={{
+                    duration: 0.42,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
+                >
+                  {/* Left Copy & Color Selector */}
+                  <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-between gap-8">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold tracking-[0.18em] text-[#B91C3C]">
+                          {currentHeroMeta.kicker}
+                        </p>
+                        <span className="text-xs text-[#6A6560] tabular-nums">
+                          0{heroIndex + 1} / 0{HERO_SLIDES.length}
+                        </span>
+                      </div>
+
+                      <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#18171A] leading-[1.15]">
+                        {currentHeroMeta.title}
+                      </h1>
+
+                      <p className="text-base text-[#6A6560] leading-relaxed max-w-md">
+                        {currentHeroCollectionId === 'collection-eye'
+                          ? "가을 한정 풍년 다방 콜라보 신제품 출시! '굽굽밤푸치노'"
+                          : currentHeroCollectionId === 'collection-base'
+                            ? '얇고 부드러운 포뮬러로 빈틈없이 밀착'
+                            : currentHeroMeta.subtitle}
+                      </p>
+                    </div>
+
+                    {/* Live Color Swatch Preview inside Hero */}
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E6E1DA] space-y-2.5">
+                        <div className="flex items-center justify-between text-xs text-[#6A6560]">
+                          <span className="font-semibold text-[#18171A]">
+                            COLORS
+                          </span>
+                          <span>{currentHeroColor.toneLabel}</span>
+                        </div>
+
+                        <div
+                          className={`grid gap-2.5 ${
+                            currentHeroProduct.colors.length === 1
+                              ? 'grid-cols-1'
+                              : currentHeroProduct.colors.length >= 3
+                                ? 'grid-cols-2 sm:grid-cols-3'
+                                : 'grid-cols-2'
+                          }`}
+                        >
+                          {currentHeroProduct.colors.map((color) => {
+                            const isSelected = color.id === currentHeroColor.id;
+                            return (
+                              <button
+                                key={color.id}
+                                type="button"
+                                onClick={() =>
+                                  handleSelectColor(currentHeroProduct.id, color.id)
+                                }
+                                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'border-[#18171A] bg-white'
+                                    : 'border-[#E6E1DA] bg-white/60 hover:border-[#BDB5AC]'
+                                }`}
+                              >
+                                <span
+                                  className="w-5 h-5 rounded-full shrink-0 border border-black/10"
+                                  style={{ backgroundColor: color.swatchHex }}
+                                />
+                                <span className="text-xs font-semibold text-[#18171A] truncate">
+                                  {color.name}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <a
+                          href={`#${currentHeroCollectionId}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleOpenCollection(currentHeroCollectionId);
+                          }}
+                          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <span>구매하러 가기</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </a>
+
+                        {/* Slide Controls */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSlideDirection(-1);
+                              setHeroIndex(
+                                (prev) =>
+                                  (prev - 1 + HERO_SLIDES.length) %
+                                  HERO_SLIDES.length,
+                              );
+                            }}
+                            aria-label="이전 컬렉션"
+                            className="w-10 h-10 rounded-lg border border-[#E6E1DA] flex items-center justify-center text-[#18171A] hover:bg-[#FAF9F7] transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSlideDirection(1);
+                              setHeroIndex(
+                                (prev) => (prev + 1) % HERO_SLIDES.length,
+                              );
+                            }}
+                            aria-label="다음 컬렉션"
+                            className="w-10 h-10 rounded-lg border border-[#E6E1DA] flex items-center justify-center text-[#18171A] hover:bg-[#FAF9F7] transition-colors cursor-pointer"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Studio Product Stage */}
+                  <div
+                    className={`lg:col-span-6 relative min-h-[340px] transition-colors duration-300 cursor-pointer overflow-hidden ${
+                      currentHeroFullBleedImage
+                        ? 'flex flex-col justify-end'
+                        : 'p-10 flex flex-col items-center justify-center'
+                    }`}
+                    style={{ backgroundColor: currentHeroMeta.accentBg }}
+                    onClick={() => setDetailProduct(currentHeroProduct)}
+                  >
+                    {currentHeroFullBleedImage ? (
+                      <>
+                        <img
+                          src={currentHeroFullBleedImage}
+                          alt={`${currentHeroProduct.name} - ${currentHeroColor.name}`}
+                          referrerPolicy="no-referrer"
+                          onError={() => {
+                            if (currentHeroCollectionId === 'collection-base') {
+                              setFoundationBannerImgFailed(true);
+                            } else {
+                              setHeroColorImgFailed(true);
+                            }
+                          }}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div className="relative z-10 w-full px-6 pt-12 pb-5 bg-gradient-to-t from-black/75 via-black/35 to-transparent flex items-center justify-center gap-2 text-xs text-white/90">
+                          <span className="font-semibold text-white">
+                            {currentHeroProduct.name}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{currentHeroColor.name}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums font-medium text-white">
+                            ₩{currentHeroProduct.price.toLocaleString('ko-KR')}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <ProductVisual
+                          product={currentHeroProduct}
+                          selectedColor={currentHeroColor}
+                          size="lg"
+                        />
+                        <div className="mt-5 flex items-center gap-2 text-xs text-[#6A6560]">
+                          <span className="font-semibold text-[#18171A]">
+                            {currentHeroProduct.name}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{currentHeroColor.name}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums font-medium text-[#18171A]">
+                            ₩{currentHeroProduct.price.toLocaleString('ko-KR')}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Clean Collection Quick Links Strip with Auto-Progress Indicator */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {HERO_SLIDES.map((slideId, idx) => {
+                const meta = COLLECTIONS[slideId];
+                const isActive = idx === heroIndex;
+                return (
+                  <button
+                    key={slideId}
+                    type="button"
+                    onClick={() => {
+                      setSlideDirection(idx >= heroIndex ? 1 : -1);
+                      setHeroIndex(idx);
+                    }}
+                    className={`relative overflow-hidden p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                      isActive
+                        ? 'bg-white border-[#18171A]'
+                        : 'bg-white/60 border-[#E6E1DA] hover:bg-white'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold tracking-wider text-[#B91C3C]">
+                        {meta.kicker}
+                      </p>
+                      <p className="text-sm font-semibold text-[#18171A] truncate mt-0.5">
+                        {meta.title}
+                      </p>
+                    </div>
+                    <span className="text-xs text-[#6A6560] tabular-nums shrink-0">
+                      0{idx + 1}
+                    </span>
+                    {isActive && !isHeroPaused && !prefersReducedMotion && (
+                      <motion.span
+                        key={`progress-${heroIndex}`}
+                        aria-hidden="true"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: HERO_INTERVAL_MS / 1000,
+                          ease: 'linear',
+                        }}
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#18171A] origin-left"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Section 2: REAL-TIME RANKING (BEST RANKING Top 3) */}
+          <section
+            id="best-ranking"
+            className="max-w-[1200px] mx-auto px-6 py-12 space-y-8"
+          >
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6E1DA] pb-5">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-[#B91C3C]">
+                  REAL-TIME RANKING
+                </p>
+                <h2 className="mt-1 font-display text-2xl md:text-3xl font-semibold text-[#18171A]">
+                  인기 랭킹 (BEST RANKING)
+                </h2>
+              </div>
+              <p className="text-sm text-[#6A6560]">
+                클럽 클리오 멤버들이 가장 사랑하는 베스트 제품
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {top3Products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  selectedColorId={selectedColors[product.id] ?? product.colors[0].id}
+                  onSelectColor={handleSelectColor}
+                  onAddToCart={(prod, col) => handleAddToCart(prod, col, 1)}
+                  onOpenDetail={setDetailProduct}
+                  showRank
+                />
+              ))}
+            </div>
+          </section>
+        </main>
+      )}
+
+      {/* Clean Editorial Footer */}
+      <footer className="mt-12 border-t border-[#E6E1DA] bg-white">
+        <div className="max-w-[1200px] mx-auto px-6 py-10 flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
+          <div className="space-y-3">
+            <span className="font-display text-lg font-bold tracking-[0.08em] text-[#18171A] block">
+              CLUB CLIO
+            </span>
+            <div className="space-y-1 text-xs text-[#6A6560] leading-relaxed">
+              <p>주소: 서울특별시 성동구 왕십리로 123 클리오 스튜디오 8층</p>
+              <p>이메일: help@clubclio-store.example.com</p>
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="text-xs font-semibold text-[#18171A] underline underline-offset-4 hover:text-[#B91C3C] transition-colors cursor-pointer"
+              >
+                개인정보보호정책
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1 text-left md:text-right">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6A6560]">
+              고객센터
+            </p>
+            <p className="text-xl font-semibold text-[#18171A] tabular-nums tracking-tight">
+              080-080-1510
+            </p>
+            <p className="text-xs text-[#6A6560]">
+              평일 09:30 - 17:30 · 주말 및 공휴일 휴무
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Product Detail Modal */}
+      <ProductDetailModal
+        product={detailProduct}
+        selectedColorId={
+          detailProduct
+            ? selectedColors[detailProduct.id] ?? detailProduct.colors[0].id
+            : ''
+        }
+        onSelectColor={handleSelectColor}
+        onAddToCart={handleAddToCart}
+        onClose={() => setDetailProduct(null)}
+      />
+
+      {/* Slide-Over Shopping Bag */}
+      <CartDrawer
+        isOpen={cartOpen}
+        items={cartItems}
+        onClose={() => setCartOpen(false)}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemoveItem={handleRemoveItem}
+        onClearCart={() => setCartItems([])}
+      />
+
+      {/* Subtle Bottom-Right Cart Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 px-5 py-3 bg-[#18171A] text-white text-xs font-medium rounded-lg shadow-lg flex items-center gap-3"
+        >
+          <span>{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="underline underline-offset-4 text-white/90 hover:text-white cursor-pointer"
+          >
+            보기
+          </button>
+        </div>
+      )}
+      {/* Privacy Policy Modal */}
+      {privacyOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="privacy-policy-title"
+          onClick={() => setPrivacyOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white rounded-2xl border border-[#E6E1DA] shadow-2xl p-6 md:p-8 space-y-5 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#E6E1DA] pb-4">
+              <h2
+                id="privacy-policy-title"
+                className="text-lg font-semibold text-[#18171A]"
+              >
+                개인정보보호정책
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(false)}
+                aria-label="개인정보보호정책 닫기"
+                className="w-9 h-9 rounded-full border border-[#E6E1DA] flex items-center justify-center text-[#18171A] hover:bg-[#FAF9F7] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs text-[#6A6560] leading-relaxed">
+              <p>
+                CLUB CLIO는 고객의 개인정보를 소중하게 생각하며, 관련 법령에 따라 안전하게 보호하고 있습니다.
+              </p>
+              <p>
+                <strong className="text-[#18171A] font-semibold">1. 수집 항목 및 이용 목적:</strong>{' '}
+                주문 처리, 배송 안내 및 고객 문의 응대를 위해 필요한 최소한의 정보만을 수집·이용합니다.
+              </p>
+              <p>
+                <strong className="text-[#18171A] font-semibold">2. 보유 및 이용 기간:</strong>{' '}
+                수집 목적이 달성되거나 관련 법령에 따른 보존 기간이 경과한 경우 지체 없이 파기합니다.
+              </p>
+              <p>
+                <strong className="text-[#18171A] font-semibold">3. 개인정보 보호 문의:</strong>{' '}
+                고객센터(080-080-1510) 또는 이메일(help@clubclio-store.example.com)로 문의해 주세요.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

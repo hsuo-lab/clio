@@ -1,0 +1,6 @@
+{
+  "name": "CLUB CLIO",
+  "description": "CLUB CLIO 시그니처 메이크업 컬렉션 및 듀얼 컬러 쉐이드 스토어프론트",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
