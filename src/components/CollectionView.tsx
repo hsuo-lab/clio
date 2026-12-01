@@ -49,11 +49,13 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
   const [reviewContent, setReviewContent] = useState('');
   const [baseHeroImgFailed, setBaseHeroImgFailed] = useState(false);
   const [baseSecondCardImgFailed, setBaseSecondCardImgFailed] = useState(false);
+  const [swatchImgFailed, setSwatchImgFailed] = useState(false);
 
   React.useEffect(() => {
     setReviewFilterColorId('ALL');
     setReviewColorId(heroProduct.colors[0].id);
     setShowReviewForm(false);
+    setSwatchImgFailed(false);
   }, [collectionId, heroProduct]);
 
   const allReviews = useMemo(() => {
@@ -226,123 +228,49 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
             if (collectionId === 'collection-base' && idx < 4) {
               return null;
             }
-            const isSelected = color.id === activeHeroColor.id;
             return (
               <article
                 key={color.id}
                 onClick={() => onSelectColor(heroProduct.id, color.id)}
-                className={`p-6 md:p-8 rounded-2xl border bg-white transition-all cursor-pointer flex flex-col gap-6 ${
-                  isSelected
-                    ? 'border-[#18171A]'
-                    : 'border-[#E6E1DA] hover:border-[#BDB5AC]'
-                }`}
+                className="cursor-pointer"
               >
-                {/* 1. 컬러 헤더 */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE6] pb-4">
-                  {collectionId !== 'collection-base' && (
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="w-6 h-6 rounded-full border border-black/10 shrink-0"
-                        style={{ backgroundColor: color.swatchHex }}
-                      />
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[#B91C3C] tabular-nums">
-                          COLOR 0{idx + 1}
-                        </span>
-                        <h3 className="text-lg font-semibold text-[#18171A]">{color.name}</h3>
-                      </div>
-                    </div>
-                  )}
-                  <span className="text-xs text-[#6A6560]">
-                    {color.toneLabel} · {color.finish}
-                  </span>
-                </div>
-
-                {/* 2. 상품 이미지 (세로 배치) */}
                 {collectionId === 'collection-base' &&
                 color.id === '21n-linen' &&
                 !baseSecondCardImgFailed ? (
-                  <div className="w-fit max-w-full mx-auto overflow-hidden rounded-xl border border-[#E6E1DA] bg-white shadow-sm">
-                    <img
-                      src={assetUrl('assets/aistudio/image_8bd6f3b1.png')}
-                      alt={`${heroProduct.name} ${color.name} 쉐이드 발색`}
-                      referrerPolicy="no-referrer"
-                      onError={() => setBaseSecondCardImgFailed(true)}
-                      className="block max-w-full max-h-[540px] w-auto h-auto"
-                    />
+                  <img
+                    src={assetUrl('assets/aistudio/image_8bd6f3b1.png')}
+                    alt={`${heroProduct.name} ${color.name} 쉐이드 발색`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setBaseSecondCardImgFailed(true)}
+                    className="block max-w-full max-h-[540px] w-auto h-auto mx-auto rounded-xl"
+                  />
+                ) : color.swatchImageUrl && !swatchImgFailed ? (
+                  <img
+                    src={color.swatchImageUrl}
+                    alt={`${color.name} 전 컬러 발색 스와치`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setSwatchImgFailed(true)}
+                    className="w-full h-auto block rounded-xl object-cover"
+                  />
+                ) : color.palettePans ? (
+                  <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
+                    {color.palettePans.map((hex, pIdx) => (
+                      <div key={pIdx} className="flex flex-col items-center gap-1.5">
+                        <div
+                          className="w-full aspect-square rounded-md border border-black/10"
+                          style={{ backgroundColor: hex }}
+                          title={`${color.name} ${pIdx + 1}호`}
+                        />
+                        <span className="text-[11px] text-[#6A6560] tabular-nums">
+                          {String(pIdx + 1).padStart(2, '0')}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 ) : (
-                  <div className="w-full rounded-xl bg-[#F5F2EE] py-8 px-6 flex items-center justify-center">
+                  <div className="w-full rounded-xl py-8 px-6 flex items-center justify-center">
                     <ProductVisual product={heroProduct} selectedColor={color} size="lg" />
                   </div>
-                )}
-
-                {!(collectionId === 'collection-base' && color.id === '21n-linen') && (
-                  <>
-                    {/* 3. 발색 스와치 (세로 배치) */}
-                    <div className="space-y-3">
-                      <p className="text-xs font-semibold tracking-wider text-[#18171A]">
-                        발색 · SHADE SWATCH
-                      </p>
-                      {color.swatchImageUrl ? (
-                        <div className="w-full overflow-hidden rounded-xl border border-[#E6E1DA] bg-[#FAF5F0]">
-                          <img
-                            src={color.swatchImageUrl}
-                            alt={`${color.name} 전 컬러 발색 스와치`}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-auto block object-cover"
-                          />
-                        </div>
-                      ) : color.palettePans ? (
-                        <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
-                          {color.palettePans.map((hex, pIdx) => (
-                            <div key={pIdx} className="flex flex-col items-center gap-1.5">
-                              <div
-                                className="w-full aspect-square rounded-md border border-black/10"
-                                style={{ backgroundColor: hex }}
-                                title={`${color.name} ${pIdx + 1}호`}
-                              />
-                              <span className="text-[11px] text-[#6A6560] tabular-nums">
-                                {String(pIdx + 1).padStart(2, '0')}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="flex items-center gap-3 p-3 rounded-lg bg-[#FAF9F7] border border-[#E6E1DA]">
-                            <span
-                              className="w-12 h-8 rounded-md border border-black/10 shrink-0"
-                              style={{ backgroundColor: color.swatchHex }}
-                            />
-                            <div className="text-xs">
-                              <p className="font-semibold text-[#18171A]">메인 발색</p>
-                              <p className="text-[#6A6560]">{color.toneLabel}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3 p-3 rounded-lg bg-[#FAF9F7] border border-[#E6E1DA]">
-                            <span
-                              className="w-12 h-8 rounded-md border border-black/10 shrink-0"
-                              style={{
-                                background: `linear-gradient(90deg, ${color.swatchHex} 0%, ${color.secondaryHex} 100%)`,
-                              }}
-                            />
-                            <div className="text-xs">
-                              <p className="font-semibold text-[#18171A]">레이어링 딥 톤</p>
-                              <p className="text-[#6A6560]">{color.finish}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4. 컬러 설명 (세로 배치) */}
-                    <div className="pt-4 border-t border-[#F0ECE6]">
-                      <p className="text-sm text-[#6A6560] leading-relaxed">
-                        {color.description}
-                      </p>
-                    </div>
-                  </>
                 )}
               </article>
             );
