@@ -18,7 +18,6 @@ interface CollectionViewProps {
   onSelectColor: (productId: string, colorId: string) => void;
   onAddToCart: (product: Product, color: ProductColor) => void;
   onBuyNow?: (product: Product, color: ProductColor) => void;
-  onOpenDetail: (product: Product) => void;
   onNavigateHome: () => void;
   onSelectCollection?: (id: CollectionId) => void;
 }
@@ -29,7 +28,6 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
   onSelectColor,
   onAddToCart,
   onBuyNow,
-  onOpenDetail,
   onNavigateHome,
 }) => {
   const meta = COLLECTIONS[collectionId];
@@ -189,9 +187,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         </div>
 
         <div
-          className="lg:col-span-6 flex flex-col items-center justify-center p-10 min-h-[340px] transition-colors duration-300 cursor-pointer"
+          className="lg:col-span-6 flex flex-col items-center justify-center p-10 min-h-[340px] transition-colors duration-300"
           style={{ backgroundColor: meta.accentBg }}
-          onClick={() => onOpenDetail(heroProduct)}
         >
           {collectionId === 'collection-base' && !baseHeroImgFailed ? (
             <div className="w-full max-w-[380px] aspect-square overflow-hidden rounded-xl border border-[#E6E1DA] bg-white shadow-sm flex items-center justify-center">

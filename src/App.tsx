@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingBag, X } from 'lucide-react';
 import {
   COLLECTIONS,
   CollectionId,
@@ -14,7 +14,6 @@ import {
 import { ProductVisual } from './components/ProductVisual';
 import { ProductCard } from './components/ProductCard';
 import { CollectionView } from './components/CollectionView';
-import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer, CartItem } from './components/CartDrawer';
 
 const NAV_ITEMS: Array<{ id: NavCategory; label: string; href: string }> = [
@@ -41,13 +40,15 @@ export default function App() {
     return initial;
   });
 
-  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [foundationBannerImgFailed, setFoundationBannerImgFailed] = useState(false);
   const [heroColorImgFailed, setHeroColorImgFailed] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Sync URL hash for collection & section navigation
   useEffect(() => {
@@ -88,15 +89,39 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  // Close search dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [searchOpen]);
+
   // Auto-advance hero slide over time (pauses on hover/focus or overlays)
   useEffect(() => {
-    if (activeCollection || detailProduct || cartOpen || isHeroPaused) return;
+    if (activeCollection || cartOpen || searchOpen || isHeroPaused) return;
     const timer = window.setInterval(() => {
       setSlideDirection(1);
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, HERO_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [activeCollection, detailProduct, cartOpen, isHeroPaused, heroIndex]);
+  }, [activeCollection, cartOpen, searchOpen, isHeroPaused, heroIndex]);
 
   const handleSelectColor = (productId: string, colorId: string) => {
     setSelectedColors((prev) => ({ ...prev, [productId]: colorId }));
@@ -214,13 +239,49 @@ export default function App() {
         ? currentHeroColor.imageUrl
         : null;
 
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return PRODUCTS;
+    return PRODUCTS.filter((product) => {
+      const inProduct =
+        product.name.toLowerCase().includes(q) ||
+        product.englishName.toLowerCase().includes(q) ||
+        product.category.toLowerCase().includes(q) ||
+        product.shortDesc.toLowerCase().includes(q);
+      const inColor = product.colors.some(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.toneLabel.toLowerCase().includes(q),
+      );
+      return inProduct || inColor;
+    });
+  }, [searchQuery]);
+
+  const handleSelectSearchResult = (product: Product) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const matchedColor = product.colors.find(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.toneLabel.toLowerCase().includes(q),
+      );
+      if (matchedColor) {
+        handleSelectColor(product.id, matchedColor.id);
+      }
+    }
+    handleOpenCollection(product.collectionId);
+    setSearchOpen(false);
+  };
+
   const totalCartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div id="home" className="min-h-screen flex flex-col bg-[#FAF9F7] text-[#18171A]">
-      {/* Top Bar Contract: 3 Zones (Wordmark — 5 Nav Links — 1 Primary Action) */}
+      {/* Top Bar */}
       <header className="sticky top-0 z-40 bg-[#FAF9F7]/95 backdrop-blur-sm border-b border-[#E6E1DA]">
-        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-4 md:gap-6">
           {/* Zone 1: Brand Wordmark */}
           <a
             href="#home"
@@ -233,10 +294,10 @@ export default function App() {
             CLUB CLIO
           </a>
 
-          {/* Zone 2: 5 Single-Line Nav Links */}
+          {/* Zone 2: Single-Line Nav Links */}
           <nav
             aria-label="주 메뉴"
-            className="hidden md:flex items-center gap-7 text-xs font-semibold tracking-[0.12em] text-[#6A6560]"
+            className="hidden md:flex items-center gap-6 text-xs font-semibold tracking-[0.12em] text-[#6A6560]"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeNav === item.id;
@@ -260,12 +321,130 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Search Bar & Primary Action */}
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 md:flex-initial justify-end min-w-0">
+            <div
+              ref={searchContainerRef}
+              className="relative flex-1 max-w-[260px] md:w-56 lg:w-64"
+            >
+              <form
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (searchResults.length > 0) {
+                    handleSelectSearchResult(searchResults[0]);
+                  }
+                }}
+                className="relative flex items-center"
+              >
+                <Search
+                  className="w-3.5 h-3.5 text-[#6A6560] absolute left-3 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSearchOpen(true);
+                  }}
+                  placeholder="제품·컬러 검색"
+                  aria-label="제품 및 컬러 검색"
+                  className="w-full h-9 pl-9 pr-8 text-xs bg-white border border-[#E6E1DA] rounded-lg text-[#18171A] placeholder:text-[#8C857E] focus:outline-none focus:border-[#18171A] transition-colors [&::-webkit-search-cancel-button]:hidden"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSearchOpen(true);
+                    }}
+                    aria-label="검색어 지우기"
+                    className="absolute right-2.5 text-[#6A6560] hover:text-[#18171A] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </form>
+
+              {/* Search Results Popover */}
+              {searchOpen && (
+                <div className="absolute right-0 mt-2 w-[min(340px,calc(100vw-3rem))] bg-white border border-[#E6E1DA] rounded-xl shadow-[0_16px_40px_rgba(24,23,26,0.1)] overflow-hidden z-50">
+                  <div className="px-4 py-2.5 border-b border-[#F0ECE6] flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#6A6560]">
+                    <span>
+                      {searchQuery.trim()
+                        ? `검색 결과 (${searchResults.length})`
+                        : '추천 제품'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(false)}
+                      className="text-[#6A6560] hover:text-[#18171A] cursor-pointer"
+                    >
+                      닫기
+                    </button>
+                  </div>
+
+                  {searchResults.length === 0 ? (
+                    <div className="px-4 py-8 text-center space-y-1">
+                      <p className="text-xs font-medium text-[#18171A]">
+                        검색 결과가 없습니다.
+                      </p>
+                      <p className="text-[11px] text-[#6A6560]">
+                        팔레트, 파운데이션, 쿠션 또는 컬러명을 입력해보세요.
+                      </p>
+                    </div>
+                  ) : (
+                    <ul className="max-h-72 overflow-y-auto divide-y divide-[#F0ECE6]">
+                      {searchResults.map((product) => {
+                        const previewColor =
+                          product.colors.find((c) => {
+                            const q = searchQuery.trim().toLowerCase();
+                            return (
+                              q.length > 0 &&
+                              (c.name.toLowerCase().includes(q) ||
+                                c.code.toLowerCase().includes(q))
+                            );
+                          }) ?? product.colors[0];
+                        return (
+                          <li key={product.id}>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSearchResult(product)}
+                              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAF9F7] transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="w-6 h-6 rounded-full border border-black/10 shrink-0"
+                                  style={{ backgroundColor: previewColor.swatchHex }}
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-[#18171A] truncate">
+                                    {product.name}
+                                  </p>
+                                  <p className="text-[11px] text-[#6A6560] truncate">
+                                    {product.category} · {previewColor.name}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="text-xs font-semibold text-[#18171A] tabular-nums shrink-0">
+                                ₩{product.price.toLocaleString('ko-KR')}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 h-9 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="tabular-nums">쇼핑백 ({totalCartCount})</span>
@@ -285,7 +464,6 @@ export default function App() {
             handleAddToCart(product, color, 1);
             setCartOpen(true);
           }}
-          onOpenDetail={setDetailProduct}
           onNavigateHome={handleNavigateHome}
           onSelectCollection={handleOpenCollection}
         />
@@ -449,7 +627,7 @@ export default function App() {
                         : 'p-10 flex flex-col items-center justify-center'
                     }`}
                     style={{ backgroundColor: currentHeroMeta.accentBg }}
-                    onClick={() => setDetailProduct(currentHeroProduct)}
+                    onClick={() => handleOpenCollection(currentHeroCollectionId)}
                   >
                     {currentHeroFullBleedImage ? (
                       <>
@@ -579,7 +757,7 @@ export default function App() {
                   selectedColorId={selectedColors[product.id] ?? product.colors[0].id}
                   onSelectColor={handleSelectColor}
                   onAddToCart={(prod, col) => handleAddToCart(prod, col, 1)}
-                  onOpenDetail={setDetailProduct}
+                  onOpenDetail={(prod) => handleOpenCollection(prod.collectionId)}
                   showRank
                 />
               ))}
@@ -623,19 +801,6 @@ export default function App() {
           </div>
         </div>
       </footer>
-
-      {/* Product Detail Modal */}
-      <ProductDetailModal
-        product={detailProduct}
-        selectedColorId={
-          detailProduct
-            ? selectedColors[detailProduct.id] ?? detailProduct.colors[0].id
-            : ''
-        }
-        onSelectColor={handleSelectColor}
-        onAddToCart={handleAddToCart}
-        onClose={() => setDetailProduct(null)}
-      />
 
       {/* Slide-Over Shopping Bag */}
       <CartDrawer
