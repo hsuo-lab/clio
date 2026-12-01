@@ -330,7 +330,7 @@ export const COLLECTIONS: Record<CollectionId, CollectionMeta> = {
     points: [
       {
         index: '01',
-        title: '에어리 파인 피그먼트',
+        title: '맑은 색감',
         description: '입자 크기를 미세하게 정제해 뭉침 없이 가볍게 스며들며, 여러 번 레이어링해도 맑은 음영감을 유지합니다.',
       },
       {
