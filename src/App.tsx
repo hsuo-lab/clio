@@ -15,6 +15,7 @@ import { ProductVisual } from './components/ProductVisual';
 import { ProductCard } from './components/ProductCard';
 import { CollectionView } from './components/CollectionView';
 import { CartDrawer, CartItem } from './components/CartDrawer';
+import { PersonalColorView } from './components/PersonalColorView';
 
 const NAV_ITEMS: Array<{ id: NavCategory; label: string; href: string }> = [
   { id: 'NEW', label: 'NEW', href: '#new' },
@@ -46,6 +47,7 @@ export default function App() {
   const [foundationBannerImgFailed, setFoundationBannerImgFailed] = useState(false);
   const [heroColorImgFailed, setHeroColorImgFailed] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [activePersonalColor, setActivePersonalColor] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
@@ -55,23 +57,34 @@ export default function App() {
     const applyHash = () => {
       const hash = window.location.hash.replace('#', '');
       if (hash === 'collection-eye' || hash === 'collection-base') {
+        setActivePersonalColor(false);
         setActiveCollection(hash);
         setActiveNav(hash === 'collection-eye' ? 'EYES' : 'CUSHION');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (hash === 'personal-color') {
+        setActiveCollection(null);
+        setActivePersonalColor(true);
+        setActiveNav(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (hash === 'new') {
+        setActivePersonalColor(false);
         setActiveCollection(null);
         setActiveNav('NEW');
         setHeroIndex(0);
       } else if (hash === 'best') {
+        setActivePersonalColor(false);
         setActiveCollection(null);
         setActiveNav('BEST');
       } else if (hash === 'eyes') {
+        setActivePersonalColor(false);
         setActiveCollection('collection-eye');
         setActiveNav('EYES');
       } else if (hash === 'cushion') {
+        setActivePersonalColor(false);
         setActiveCollection('collection-base');
         setActiveNav('CUSHION');
       } else if (hash === 'home' || hash === '') {
+        setActivePersonalColor(false);
         setActiveCollection(null);
         setActiveNav(null);
       }
@@ -115,13 +128,13 @@ export default function App() {
 
   // Auto-advance hero slide over time (pauses on hover/focus or overlays)
   useEffect(() => {
-    if (activeCollection || cartOpen || searchOpen || isHeroPaused) return;
+    if (activeCollection || activePersonalColor || cartOpen || searchOpen || isHeroPaused) return;
     const timer = window.setInterval(() => {
       setSlideDirection(1);
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, HERO_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [activeCollection, cartOpen, searchOpen, isHeroPaused, heroIndex]);
+  }, [activeCollection, activePersonalColor, cartOpen, searchOpen, isHeroPaused, heroIndex]);
 
   const handleSelectColor = (productId: string, colorId: string) => {
     setSelectedColors((prev) => ({ ...prev, [productId]: colorId }));
@@ -174,6 +187,7 @@ export default function App() {
   };
 
   const handleNavigateHome = () => {
+    setActivePersonalColor(false);
     setActiveCollection(null);
     setActiveNav(null);
     window.history.replaceState(null, '', '#home');
@@ -181,9 +195,18 @@ export default function App() {
   };
 
   const handleOpenCollection = (id: CollectionId) => {
+    setActivePersonalColor(false);
     setActiveCollection(id);
     setActiveNav(id === 'collection-eye' ? 'EYES' : 'CUSHION');
     window.history.replaceState(null, '', `#${id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenPersonalColor = () => {
+    setActiveCollection(null);
+    setActivePersonalColor(true);
+    setActiveNav(null);
+    window.history.replaceState(null, '', '#personal-color');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -197,6 +220,7 @@ export default function App() {
       handleOpenCollection('collection-base');
       return;
     }
+    setActivePersonalColor(false);
     setActiveCollection(null);
     window.history.replaceState(null, '', `#${navId.toLowerCase()}`);
     if (navId === 'NEW') {
@@ -319,6 +343,20 @@ export default function App() {
                 </a>
               );
             })}
+            <a
+              href="#personal-color"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenPersonalColor();
+              }}
+              className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b ${
+                activePersonalColor
+                  ? 'text-[#18171A] border-[#18171A]'
+                  : 'border-transparent hover:text-[#18171A]'
+              }`}
+            >
+              퍼스널 컬러
+            </a>
           </nav>
 
           {/* Zone 3: Search Bar & Primary Action */}
@@ -454,7 +492,14 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      {activeCollection ? (
+      {activePersonalColor ? (
+        <PersonalColorView
+          onAddToCart={handleAddToCart}
+          onSelectColor={handleSelectColor}
+          onOpenCollection={handleOpenCollection}
+          onNavigateHome={handleNavigateHome}
+        />
+      ) : activeCollection ? (
         <CollectionView
           collectionId={activeCollection}
           selectedColors={selectedColors}
