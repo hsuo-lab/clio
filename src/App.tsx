@@ -694,7 +694,7 @@ export default function App() {
                   className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
                 >
                   {/* Left Copy & Color Selector */}
-                  <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-between gap-8">
+                  <div className="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-8 md:p-12 flex flex-col justify-between gap-8">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold tracking-[0.18em] text-[#B91C3C]">
@@ -825,10 +825,10 @@ export default function App() {
 
                   {/* Right Studio Product Stage */}
                   <div
-                    className={`lg:col-span-6 relative min-h-[340px] transition-colors duration-300 cursor-pointer overflow-hidden ${
+                    className={`order-1 lg:order-2 lg:col-span-6 relative min-h-[300px] sm:min-h-[340px] transition-colors duration-300 cursor-pointer overflow-hidden ${
                       currentHeroFullBleedImage
                         ? 'flex flex-col justify-end'
-                        : 'p-10 flex flex-col items-center justify-center'
+                        : 'p-8 sm:p-10 flex flex-col items-center justify-center'
                     }`}
                     style={{ backgroundColor: currentHeroMeta.accentBg }}
                     onClick={() => handleOpenCollection(currentHeroCollectionId)}

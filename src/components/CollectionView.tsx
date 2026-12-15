@@ -110,8 +110,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       </div>
 
       {/* Section 1: Collection Hero Split */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch bg-white border border-[#E6E1DA] rounded-2xl overflow-hidden">
-        <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-between gap-8">
+      <section className="grid grid-cols-1 lg:grid-cols-12 lg:gap-8 items-stretch bg-white border border-[#E6E1DA] rounded-2xl overflow-hidden">
+        <div className="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-8 md:p-12 flex flex-col justify-between gap-8">
           <div className="space-y-4">
             <p className="text-xs font-semibold tracking-[0.18em] text-[#B91C3C]">
               {meta.kicker}
@@ -187,7 +187,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         </div>
 
         <div
-          className="lg:col-span-6 flex flex-col items-center justify-center p-10 min-h-[340px] transition-colors duration-300"
+          className="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center justify-center p-8 sm:p-10 min-h-[300px] sm:min-h-[340px] transition-colors duration-300"
           style={{ backgroundColor: meta.accentBg }}
         >
           {collectionId === 'collection-base' && !baseHeroImgFailed ? (
