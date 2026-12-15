@@ -1006,36 +1006,61 @@ export default function App() {
 
       {/* Clean Editorial Footer */}
       <footer className="mt-12 border-t border-[#E6E1DA] bg-white">
-        <div className="max-w-[1200px] mx-auto px-6 py-10 flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
-          <div className="space-y-3">
-            <span className="font-display text-lg font-bold tracking-[0.08em] text-[#18171A] block">
-              CLUB CLIO
-            </span>
-            <div className="space-y-1 text-xs text-[#6A6560] leading-relaxed">
-              <p>주소: 서울특별시 성동구 왕십리로 123 클리오 스튜디오 8층</p>
-              <p>이메일: help@clubclio-store.example.com</p>
+        <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-8">
+          <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
+            <div className="space-y-3">
+              <span className="font-display text-lg font-bold tracking-[0.08em] text-[#18171A] block">
+                CLUB CLIO
+              </span>
+              <div className="space-y-1 text-xs text-[#6A6560] leading-relaxed">
+                <p>주소: 서울특별시 성동구 왕십리로 123 클리오 스튜디오 8층</p>
+                <p>이메일: help@clubclio-store.example.com</p>
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPrivacyOpen(true)}
+                  className="text-xs font-semibold text-[#18171A] underline underline-offset-4 hover:text-[#B91C3C] transition-colors cursor-pointer"
+                >
+                  개인정보보호정책
+                </button>
+              </div>
             </div>
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setPrivacyOpen(true)}
-                className="text-xs font-semibold text-[#18171A] underline underline-offset-4 hover:text-[#B91C3C] transition-colors cursor-pointer"
-              >
-                개인정보보호정책
-              </button>
+
+            <div className="space-y-1 text-left md:text-right">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6A6560]">
+                고객센터
+              </p>
+              <p className="text-xl font-semibold text-[#18171A] tabular-nums tracking-tight">
+                080-080-1510
+              </p>
+              <p className="text-xs text-[#6A6560]">
+                평일 09:30 - 17:30 · 주말 및 공휴일 휴무
+              </p>
             </div>
           </div>
 
-          <div className="space-y-1 text-left md:text-right">
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6A6560]">
-              고객센터
+          {/* Credits */}
+          <div className="pt-6 border-t border-[#F0ECE6] space-y-3">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#B91C3C]">
+              CREDITS
             </p>
-            <p className="text-xl font-semibold text-[#18171A] tabular-nums tracking-tight">
-              080-080-1510
-            </p>
-            <p className="text-xs text-[#6A6560]">
-              평일 09:30 - 17:30 · 주말 및 공휴일 휴무
-            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed">
+              <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E6E1DA] space-y-1">
+                <p className="font-semibold text-[#18171A]">내가 한 일</p>
+                <p className="text-[#6A6560]">홈페이지 기획 및 디자인</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E6E1DA] space-y-1">
+                <p className="font-semibold text-[#18171A]">AI가 한 일</p>
+                <p className="text-[#6A6560]">코딩 및 상호작용 동작 구현</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E6E1DA] space-y-1">
+                <p className="font-semibold text-[#18171A]">출처</p>
+                <p className="text-[#6A6560]">
+                  클럽 클리오 공식 홈페이지 (이미지, 가격, 제품명, 로고)
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </footer>
