@@ -1,6 +1,21 @@
 export type CollectionId = 'collection-eye' | 'collection-base';
 export type NavCategory = 'NEW' | 'BEST' | 'EYES' | 'CUSHION';
 export type ProductShape = 'palette' | 'glitter' | 'liner' | 'tint' | 'matte-tint' | 'lacquer' | 'foundation' | 'cushion' | 'concealer';
+export type PersonalColorTone = 'SPRING_WARM' | 'SUMMER_COOL' | 'AUTUMN_WARM' | 'WINTER_COOL';
+
+export interface PersonalColorMeta {
+  id: PersonalColorTone;
+  label: string;
+  fullName: string;
+  kicker: string;
+  shortDesc: string;
+  accentHex: string;
+  heroProductId: string;
+  heroColorId: string;
+  heroCollectionId: CollectionId;
+  heroSubtitle: string;
+  rankedProductOrder: string[];
+}
 
 export const assetUrl = (assetPath: string): string => {
   const normalized = assetPath.replace(/^\/+/, '');
@@ -17,6 +32,7 @@ export interface ProductColor {
   swatchHex: string;
   secondaryHex: string;
   finish: string;
+  recommendedTones?: PersonalColorTone[];
   imageUrl?: string;
   swatchImageUrl?: string;
   palettePans?: string[];
@@ -85,11 +101,80 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#8B5A42',
         secondaryHex: '#5D3826',
         finish: '매트 · 쉬머 · 글리터',
+        recommendedTones: ['AUTUMN_WARM'],
         imageUrl: assetUrl('assets/aistudio/image_c717e80b.png'),
         swatchImageUrl: assetUrl('assets/aistudio/image_31f2b153.png'),
         palettePans: [
           '#F4E6DA', '#E6C9B3', '#C99B7B', '#AD7456', '#8B5A42', '#5D3826',
           '#EFE0D0', '#D9AF89', '#BE835E', '#9B6549', '#774935', '#43271B',
+        ],
+      },
+      {
+        id: '02-rose-connect',
+        code: '02',
+        name: '02 로즈 커넥트',
+        toneLabel: 'Warm Soft Rose',
+        description: '포근한 로지 피치와 코랄 브라운, 맑은 스파클 글리터가 어우러진 12구 로즈 팔레트',
+        swatchHex: '#DDA19E',
+        secondaryHex: '#B7736F',
+        finish: '매트 · 쉬머 · 글리터',
+        recommendedTones: ['SPRING_WARM', 'AUTUMN_WARM'],
+        imageUrl: assetUrl('assets/aistudio/image_0ad2fab3.png'),
+        swatchImageUrl: assetUrl('assets/aistudio/image_7fd473b3.png'),
+        palettePans: [
+          '#F6DCD6', '#F8DFD1', '#F4C4BA', '#C6977D', '#DFB09A', '#DC9093',
+          '#F5CFCB', '#E9ABA7', '#E09A98', '#C3877F', '#946B59', '#B98E86',
+        ],
+      },
+      {
+        id: '03-mute-library',
+        code: '03',
+        name: '03 뮤트 라이브러리',
+        toneLabel: 'Neutral Mute Mauve',
+        description: '차분한 뮤트 브라운과 모브 핑크 스펙트럼의 12구 올 매트 데일리 음영 팔레트',
+        swatchHex: '#A6878B',
+        secondaryHex: '#7B5D5F',
+        finish: '올 매트',
+        recommendedTones: ['SUMMER_COOL', 'AUTUMN_WARM'],
+        imageUrl: assetUrl('assets/aistudio/image_41a6cf91.png'),
+        swatchImageUrl: assetUrl('assets/aistudio/image_5984b775.png'),
+        palettePans: [
+          '#F6DFD2', '#E5BFA8', '#C8A795', '#B48F7B', '#927866', '#725C51',
+          '#EFE0D9', '#CCADB0', '#BE9398', '#B17E86', '#AD8A82', '#896A6B',
+        ],
+      },
+      {
+        id: '04-pink-pairing',
+        code: '04',
+        name: '04 핑크 페어링',
+        toneLabel: 'Cool Bright Pink',
+        description: '맑은 베이비 핑크와 라벤더 크리스탈 글리터, 차가운 토프 브라운을 담은 12구 쿨톤 팔레트',
+        swatchHex: '#E09FB4',
+        secondaryHex: '#94727A',
+        finish: '매트 · 글리터',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL'],
+        imageUrl: assetUrl('assets/aistudio/image_af1d46d9.png'),
+        swatchImageUrl: assetUrl('assets/aistudio/image_4489b163.png'),
+        palettePans: [
+          '#F6D7DF', '#D9D2EA', '#D8A6A4', '#CE9BA2', '#B19385', '#745B4D',
+          '#F5D6DA', '#F1BBC7', '#E69CAE', '#D397AC', '#D4A8AF', '#8E6D71',
+        ],
+      },
+      {
+        id: '22-sugar-afternoon',
+        code: '22',
+        name: '22 슈가 애프터눈',
+        toneLabel: 'Cool Pastel Berry',
+        description: '딸기 우유 핑크와 타로 라벤더 파우더, 영롱한 슈가 아이싱 글리터가 담긴 12구 파스텔 팔레트',
+        swatchHex: '#E9B5CE',
+        secondaryHex: '#825D58',
+        finish: '매트 · 쉬머 · 글리터',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL', 'SPRING_WARM'],
+        imageUrl: assetUrl('assets/aistudio/image_be1e56d9.png'),
+        swatchImageUrl: assetUrl('assets/aistudio/image_757932b1.png'),
+        palettePans: [
+          '#F3E4EA', '#F4D4DC', '#EEDBE3', '#E8BCC0', '#ECC1D8', '#E0A4BA',
+          '#EFE1E6', '#E4C2D9', '#A87C73', '#BC8A98', '#7C5E53', '#563B34',
         ],
       },
     ],
@@ -120,6 +205,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F7E3D8',
         secondaryHex: '#E8CCBE',
         finish: '세미 매트 벨벳',
+        recommendedTones: ['WINTER_COOL', 'SUMMER_COOL'],
       },
       {
         id: '19c-light',
@@ -130,6 +216,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F5DDD0',
         secondaryHex: '#E5C6B5',
         finish: '세미 매트 벨벳',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL'],
       },
       {
         id: '19n-porcelain',
@@ -140,6 +227,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F3DCC6',
         secondaryHex: '#E2C4A8',
         finish: '세미 매트 벨벳',
+        recommendedTones: ['SPRING_WARM', 'SUMMER_COOL'],
       },
       {
         id: '21c-lingerie',
@@ -150,6 +238,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F3D9CA',
         secondaryHex: '#E5C3B1',
         finish: '세미 매트 벨벳',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL'],
       },
       {
         id: '21n-linen',
@@ -160,6 +249,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#EED3B8',
         secondaryHex: '#DFBC9B',
         finish: '세미 매트 벨벳',
+        recommendedTones: ['AUTUMN_WARM', 'SPRING_WARM'],
       },
     ],
   },
@@ -188,6 +278,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#EBD3BF',
         secondaryHex: '#D5B293',
         finish: '수분 젤 프리즘',
+        recommendedTones: ['SPRING_WARM', 'AUTUMN_WARM'],
       },
       {
         id: 'fairy-pink',
@@ -198,6 +289,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#E9B2C5',
         secondaryHex: '#D18CA4',
         finish: '수분 젤 프리즘',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL'],
       },
     ],
   },
@@ -226,6 +318,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#232126',
         secondaryHex: '#121114',
         finish: '워터프루프 매트',
+        recommendedTones: ['WINTER_COOL', 'SUMMER_COOL'],
       },
       {
         id: 'soft-brown',
@@ -236,6 +329,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#634335',
         secondaryHex: '#462D23',
         finish: '워터프루프 매트',
+        recommendedTones: ['AUTUMN_WARM', 'SPRING_WARM'],
       },
     ],
   },
@@ -265,6 +359,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F1D6C8',
         secondaryHex: '#E0BCA9',
         finish: '얇은 세미 매트',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL'],
       },
       {
         id: 'cushion-linen',
@@ -275,6 +370,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#ECD0B6',
         secondaryHex: '#D8B798',
         finish: '얇은 세미 매트',
+        recommendedTones: ['SPRING_WARM', 'AUTUMN_WARM'],
       },
     ],
   },
@@ -302,6 +398,7 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#F3D9CA',
         secondaryHex: '#E4C1AE',
         finish: '하이 커버 픽싱',
+        recommendedTones: ['SUMMER_COOL', 'WINTER_COOL', 'SPRING_WARM'],
       },
       {
         id: 'concealer-ginger',
@@ -312,9 +409,88 @@ export const PRODUCTS: Product[] = [
         swatchHex: '#DFBE9F',
         secondaryHex: '#C7A17F',
         finish: '하이 커버 픽싱',
+        recommendedTones: ['AUTUMN_WARM', 'SPRING_WARM'],
       },
     ],
   },
+];
+
+export const PERSONAL_COLOR_META: Record<PersonalColorTone, PersonalColorMeta> = {
+  SPRING_WARM: {
+    id: 'SPRING_WARM',
+    label: '봄 웜',
+    fullName: '봄 웜톤',
+    kicker: 'SPRING WARM PICK',
+    shortDesc: '맑고 화사한 뉴트럴·피치 글로우 톤',
+    accentHex: '#E8997B',
+    heroProductId: 'kill-cover-founwear-foundation',
+    heroColorId: '19n-porcelain',
+    heroCollectionId: 'collection-base',
+    heroSubtitle: '봄 웜톤의 화사하고 맑은 피부 결을 살려주는 19N 포슬린 베이스와 샴페인 오팔 글리터 조합',
+    rankedProductOrder: [
+      'kill-cover-founwear-foundation',
+      'pro-eye-palette-air',
+      'twinkle-pop-gel-glitter',
+    ],
+  },
+  SUMMER_COOL: {
+    id: 'SUMMER_COOL',
+    label: '여름 쿨',
+    fullName: '여름 쿨톤',
+    kicker: 'SUMMER COOL PICK',
+    shortDesc: '투명하고 청량한 쿨 로지·핑크 톤',
+    accentHex: '#E5A4BC',
+    heroProductId: 'kill-cover-founwear-foundation',
+    heroColorId: '19c-light',
+    heroCollectionId: 'collection-base',
+    heroSubtitle: '여름 쿨톤의 맑고 깨끗한 안색을 밝혀주는 19C 라이트 로지 베이스와 뮤트·핑크 아이 팔레트',
+    rankedProductOrder: [
+      'kill-cover-founwear-foundation',
+      'pro-eye-palette-air',
+      'kill-cover-the-new-cushion',
+    ],
+  },
+  AUTUMN_WARM: {
+    id: 'AUTUMN_WARM',
+    label: '가을 웜',
+    fullName: '가을 웜톤',
+    kicker: 'AUTUMN WARM PICK',
+    shortDesc: '깊이 있는 로스팅 브라운·내추럴 베이지 톤',
+    accentHex: '#8B5A42',
+    heroProductId: 'pro-eye-palette-air',
+    heroColorId: 'roasted-chestnut-cappuccino',
+    heroCollectionId: 'collection-eye',
+    heroSubtitle: "가을 웜톤에 완벽하게 어우러지는 깊은 로스팅 브라운 12구! '굽굽밤푸치노'",
+    rankedProductOrder: [
+      'pro-eye-palette-air',
+      'kill-cover-founwear-foundation',
+      'sharp-so-simple-liner',
+    ],
+  },
+  WINTER_COOL: {
+    id: 'WINTER_COOL',
+    label: '겨울 쿨',
+    fullName: '겨울 쿨톤',
+    kicker: 'WINTER COOL PICK',
+    shortDesc: '선명한 대비감의 쿨 아이보리·블랙 톤',
+    accentHex: '#2E2938',
+    heroProductId: 'kill-cover-founwear-foundation',
+    heroColorId: '17c-cream',
+    heroCollectionId: 'collection-base',
+    heroSubtitle: '겨울 쿨톤의 선명한 대비감을 극대화하는 17C 크림 베이스와 핑크 페어리 아이·딥 블랙 라인',
+    rankedProductOrder: [
+      'kill-cover-founwear-foundation',
+      'pro-eye-palette-air',
+      'sharp-so-simple-liner',
+    ],
+  },
+};
+
+export const PERSONAL_COLOR_TONE_LIST: PersonalColorMeta[] = [
+  PERSONAL_COLOR_META.SPRING_WARM,
+  PERSONAL_COLOR_META.SUMMER_COOL,
+  PERSONAL_COLOR_META.AUTUMN_WARM,
+  PERSONAL_COLOR_META.WINTER_COOL,
 ];
 
 export const COLLECTIONS: Record<CollectionId, CollectionMeta> = {
@@ -324,9 +500,9 @@ export const COLLECTIONS: Record<CollectionId, CollectionMeta> = {
     title: '프로 아이 팔레트 에어',
     subtitle: '더 가벼워진 텍스처와 갓벽한 컬러 조합. 나만의 맞춤 뮤트 스펙트럼을 완성하세요.',
     heroProductId: 'pro-eye-palette-air',
-    colorTypeTitle: '굽굽밤푸치노',
+    colorTypeTitle: '굽굽밤푸치노 · 02 로즈 커넥트 · 03 뮤트 라이브러리 · 04 핑크 페어링 · 22 슈가 애프터눈',
     colorTypeSummary:
-      '가을 한정 풍년 다방 콜라보 굽굽밤푸치노의 구운 밤과 진한 카푸치노 12구 로스팅 브라운 스펙트럼으로 깊이 있는 아이 메이크업을 완성합니다.',
+      '가을 한정 굽굽밤푸치노부터 로즈 커넥트, 뮤트 라이브러리, 핑크 페어링, 슈가 애프터눈까지 퍼스널 컬러별 맞춤 12구 스펙트럼을 완성합니다.',
     points: [
       {
         index: '01',
@@ -335,8 +511,8 @@ export const COLLECTIONS: Record<CollectionId, CollectionMeta> = {
       },
       {
         index: '02',
-        title: '가을 한정 굽굽밤푸치노 12구',
-        description: '따뜻한 구운 밤 베이지부터 깊은 에스프레소 브라운까지 버릴 컬러 없이 조화롭게 구성한 가을 한정 스펙트럼입니다.',
+        title: '퍼스널 톤 맞춤 12구 스펙트럼',
+        description: '웜·뉴트럴·쿨 톤에 따라 세밀하게 설계한 5가지 12구 조합으로 버릴 컬러 없이 데일리부터 포인트까지 소화합니다.',
       },
       {
         index: '03',
@@ -438,6 +614,62 @@ export const COLLECTION_REVIEWS: Record<CollectionId, ProductReview[]> = {
       title: '데일리부터 가을 포인트 메이크업까지 한 번에',
       content:
         '밝은 라떼 베이스부터 영롱한 쉬머 글리터까지 버릴 컬러가 하나도 없어요. 출근 메이크업할 때 5분 만에 분위기 있는 눈매가 완성됩니다.',
+    },
+    {
+      id: 'rev-eye-4',
+      collectionId: 'collection-eye',
+      author: '최유진',
+      skinTone: '여름 쿨 뮤트',
+      colorId: '03-mute-library',
+      colorName: '03 뮤트 라이브러리',
+      colorHex: '#A6878B',
+      rating: 5,
+      date: '2026.11.18',
+      title: '모브·토프 올 매트 조합의 정석',
+      content:
+        '펄 없이 차분한 음영만 필요했는데 03 뮤트 라이브러리는 붉은기나 노란기가 과하지 않아서 눈 부어 보임 없이 깔끔하게 음영이 잡혀요.',
+    },
+    {
+      id: 'rev-eye-5',
+      collectionId: 'collection-eye',
+      author: '정민아',
+      skinTone: '봄 웜 라이트',
+      colorId: '02-rose-connect',
+      colorName: '02 로즈 커넥트',
+      colorHex: '#DDA19E',
+      rating: 5,
+      date: '2026.11.17',
+      title: '포근한 로지 피치와 글리터가 너무 예뻐요',
+      content:
+        '소프트한 로즈 음영 위에 코지 네스트 펄 살짝 얹어주면 데이트 메이크업으로 딱이에요. 12색 전부 활용도가 높습니다.',
+    },
+    {
+      id: 'rev-eye-6',
+      collectionId: 'collection-eye',
+      author: '강수현',
+      skinTone: '여름 쿨 브라이트',
+      colorId: '04-pink-pairing',
+      colorName: '04 핑크 페어링',
+      colorHex: '#E09FB4',
+      rating: 5,
+      date: '2026.11.16',
+      title: '쿨톤 핑크에 라벤더 글리터 조합이 찰떡이에요',
+      content:
+        '투게더 베리랑 가든 플레이 컬러가 얼굴에 형광등 켠 듯 맑게 올라와요. 라스트 토크로 아이라인 풀어주면 눈매도 또렷해집니다.',
+    },
+    {
+      id: 'rev-eye-7',
+      collectionId: 'collection-eye',
+      author: '오하린',
+      skinTone: '여름 쿨 페일',
+      colorId: '22-sugar-afternoon',
+      colorName: '22 슈가 애프터눈',
+      colorHex: '#E9B5CE',
+      rating: 5,
+      date: '2026.11.15',
+      title: '딸기우유 핑크·타로 파우더 색감 최고예요',
+      content:
+        '파스텔 톤 핑크가 탁하지 않고 맑게 발색돼요. 슈가 아이싱 글리터를 애교살에 바르면 반짝임이 정말 영롱합니다.',
     },
   ],
   'collection-base': [

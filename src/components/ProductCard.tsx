@@ -10,6 +10,7 @@ interface ProductCardProps {
   onAddToCart: (product: Product, color: ProductColor) => void;
   onOpenDetail: (product: Product) => void;
   showRank?: boolean;
+  displayRank?: number;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -19,6 +20,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onAddToCart,
   onOpenDetail,
   showRank = false,
+  displayRank,
 }) => {
   const activeColor =
     product.colors.find((c) => c.id === selectedColorId) ?? product.colors[0];
@@ -28,6 +30,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   React.useEffect(() => {
     setColorImgFailed(false);
   }, [activeColor.imageUrl]);
+
+  const isPaletteCutout =
+    product.id === 'pro-eye-palette-air' &&
+    activeColor.id !== 'roasted-chestnut-cappuccino';
 
   const cardImageSrc =
     product.id === 'kill-cover-founwear-foundation' && !foundationCardImgFailed
@@ -41,9 +47,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Studio Image Stage (~65% visual height) */}
       <div
         onClick={() => onOpenDetail(product)}
-        className={`relative aspect-[4/3] w-full bg-[#F5F2EE] flex items-center justify-center cursor-pointer overflow-hidden ${
-          cardImageSrc ? '' : 'p-6'
-        }`}
+        className={`relative aspect-[4/3] w-full flex items-center justify-center cursor-pointer overflow-hidden ${
+          isPaletteCutout ? 'bg-white' : 'bg-[#F5F2EE]'
+        } ${cardImageSrc ? '' : 'p-6'}`}
       >
         {cardImageSrc && (
           <div
@@ -51,9 +57,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="pointer-events-none absolute inset-x-0 top-0 h-16 z-10 bg-gradient-to-b from-white/75 via-white/25 to-transparent"
           />
         )}
-        {showRank && product.rank && (
+        {showRank && (displayRank ?? product.rank) && (
           <span className="absolute top-4 left-4 z-20 text-xs font-semibold tracking-wider text-[#18171A] tabular-nums">
-            {product.rank}위
+            {displayRank ?? product.rank}위
           </span>
         )}
         <span className="absolute top-4 right-4 z-20 text-[11px] font-medium tracking-wider text-[#18171A]/80">
@@ -71,7 +77,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 setColorImgFailed(true);
               }
             }}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className={`w-full h-full transition-transform duration-300 group-hover:scale-[1.03] ${
+              isPaletteCutout ? 'object-contain p-4 pt-9' : 'object-cover'
+            }`}
           />
         ) : (
           <div className="transition-transform duration-300 group-hover:scale-[1.03]">

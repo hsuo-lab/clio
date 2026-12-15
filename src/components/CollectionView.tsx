@@ -47,13 +47,15 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
   const [reviewContent, setReviewContent] = useState('');
   const [baseHeroImgFailed, setBaseHeroImgFailed] = useState(false);
   const [baseSecondCardImgFailed, setBaseSecondCardImgFailed] = useState(false);
-  const [swatchImgFailed, setSwatchImgFailed] = useState(false);
+  const [swatchImgFailedMap, setSwatchImgFailedMap] = useState<Record<string, boolean>>({});
+  const [colorTypeFilterId, setColorTypeFilterId] = useState<string>('ALL');
 
   React.useEffect(() => {
     setReviewFilterColorId('ALL');
     setReviewColorId(heroProduct.colors[0].id);
     setShowReviewForm(false);
-    setSwatchImgFailed(false);
+    setSwatchImgFailedMap({});
+    setColorTypeFilterId('ALL');
   }, [collectionId, heroProduct]);
 
   const allReviews = useMemo(() => {
@@ -133,9 +135,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               className={`grid grid-cols-1 gap-3 ${
                 heroProduct.colors.length === 1
                   ? 'sm:grid-cols-1 max-w-xs'
-                  : heroProduct.colors.length >= 3
-                    ? 'sm:grid-cols-3'
-                    : 'sm:grid-cols-2'
+                  : 'sm:grid-cols-2'
               }`}
             >
               {heroProduct.colors.map((color) => {
@@ -218,19 +218,91 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               컬러별 발색
             </h2>
           </div>
+
+          {collectionId === 'collection-eye' && heroProduct.colors.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setColorTypeFilterId('ALL')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                  colorTypeFilterId === 'ALL'
+                    ? 'bg-[#18171A] text-white border-[#18171A]'
+                    : 'bg-white text-[#6A6560] border-[#E6E1DA] hover:text-[#18171A]'
+                }`}
+              >
+                전체 ({heroProduct.colors.length})
+              </button>
+              {heroProduct.colors.map((color) => {
+                const isTabActive = colorTypeFilterId === color.id;
+                return (
+                  <button
+                    key={color.id}
+                    type="button"
+                    onClick={() => {
+                      setColorTypeFilterId(color.id);
+                      onSelectColor(heroProduct.id, color.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                      isTabActive
+                        ? 'bg-[#18171A] text-white border-[#18171A]'
+                        : 'bg-white text-[#18171A] border-[#E6E1DA] hover:border-[#18171A]'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                      style={{ backgroundColor: color.swatchHex }}
+                    />
+                    <span>{color.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
           {heroProduct.colors.map((color, idx) => {
             if (collectionId === 'collection-base' && idx < 4) {
               return null;
             }
+            if (
+              collectionId === 'collection-eye' &&
+              colorTypeFilterId !== 'ALL' &&
+              color.id !== colorTypeFilterId
+            ) {
+              return null;
+            }
+            const isColorSelected = color.id === activeHeroColor.id;
+            const hasSwatchFailed = Boolean(swatchImgFailedMap[color.id]);
+
             return (
               <article
                 key={color.id}
                 onClick={() => onSelectColor(heroProduct.id, color.id)}
-                className="cursor-pointer"
+                className="cursor-pointer space-y-2.5"
               >
+                {collectionId === 'collection-eye' && (
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: color.swatchHex }}
+                      />
+                      <span className="text-sm font-semibold text-[#18171A]">
+                        {color.name}
+                      </span>
+                      <span className="text-xs text-[#6A6560]">
+                        · {color.toneLabel}
+                      </span>
+                    </div>
+                    {isColorSelected && (
+                      <span className="text-[11px] font-semibold text-[#B91C3C]">
+                        선택된 컬러
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {collectionId === 'collection-base' &&
                 color.id === '21n-linen' &&
                 !baseSecondCardImgFailed ? (
@@ -241,13 +313,22 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                     onError={() => setBaseSecondCardImgFailed(true)}
                     className="block max-w-full max-h-[540px] w-auto h-auto mx-auto rounded-xl"
                   />
-                ) : color.swatchImageUrl && !swatchImgFailed ? (
+                ) : color.swatchImageUrl && !hasSwatchFailed ? (
                   <img
                     src={color.swatchImageUrl}
                     alt={`${color.name} 전 컬러 발색 스와치`}
                     referrerPolicy="no-referrer"
-                    onError={() => setSwatchImgFailed(true)}
-                    className="w-full h-auto block rounded-xl object-cover"
+                    onError={() =>
+                      setSwatchImgFailedMap((prev) => ({
+                        ...prev,
+                        [color.id]: true,
+                      }))
+                    }
+                    className={`w-full h-auto block rounded-xl object-cover transition-all ${
+                      collectionId === 'collection-eye' && isColorSelected
+                        ? 'ring-2 ring-[#18171A] ring-offset-2'
+                        : ''
+                    }`}
                   />
                 ) : color.palettePans ? (
                   <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">

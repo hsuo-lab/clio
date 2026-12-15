@@ -19,6 +19,9 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
   }, [selectedColor.imageUrl]);
 
   if (selectedColor.imageUrl && !imgFailed) {
+    const isPaletteCutout =
+      product.id === 'pro-eye-palette-air' &&
+      selectedColor.id !== 'roasted-chestnut-cappuccino';
     const imgSizeClass =
       size === 'lg'
         ? 'w-full max-w-[440px] aspect-[16/10]'
@@ -28,14 +31,22 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
 
     return (
       <div
-        className={`relative overflow-hidden rounded-xl border border-[#E6E1DA] bg-[#EDE5DD] flex items-center justify-center shadow-sm ${imgSizeClass}`}
+        className={`relative overflow-hidden rounded-xl border border-[#E6E1DA] flex items-center justify-center shadow-sm ${
+          isPaletteCutout ? 'bg-white' : 'bg-[#EDE5DD]'
+        } ${imgSizeClass}`}
       >
         <img
           src={selectedColor.imageUrl}
           alt={`${product.name} - ${selectedColor.name}`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
+          className={`w-full h-full ${
+            isPaletteCutout
+              ? size === 'sm'
+                ? 'object-contain p-1'
+                : 'object-contain p-3'
+              : 'object-cover'
+          }`}
         />
       </div>
     );

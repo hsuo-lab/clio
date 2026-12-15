@@ -10,7 +10,15 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import { CollectionId, PRODUCTS, Product, ProductColor } from '../data/catalog';
+import {
+  CollectionId,
+  PERSONAL_COLOR_META,
+  PERSONAL_COLOR_TONE_LIST,
+  PRODUCTS,
+  PersonalColorTone,
+  Product,
+  ProductColor,
+} from '../data/catalog';
 
 interface BestColorSwatch {
   name: string;
@@ -39,6 +47,8 @@ interface DiagnosisResult {
 }
 
 interface PersonalColorViewProps {
+  selectedTone: PersonalColorTone | null;
+  onSelectTone: (tone: PersonalColorTone | null) => void;
   onAddToCart: (product: Product, color: ProductColor, quantity?: number) => void;
   onSelectColor: (productId: string, colorId: string) => void;
   onOpenCollection: (collectionId: CollectionId) => void;
@@ -103,7 +113,20 @@ async function prepareImagePayload(
   }
 }
 
+const VALID_TONES: PersonalColorTone[] = [
+  'SPRING_WARM',
+  'SUMMER_COOL',
+  'AUTUMN_WARM',
+  'WINTER_COOL',
+];
+
+function isPersonalColorTone(value: string): value is PersonalColorTone {
+  return VALID_TONES.includes(value as PersonalColorTone);
+}
+
 export const PersonalColorView: React.FC<PersonalColorViewProps> = ({
+  selectedTone,
+  onSelectTone,
   onAddToCart,
   onSelectColor,
   onOpenCollection,
@@ -178,7 +201,11 @@ export const PersonalColorView: React.FC<PersonalColorViewProps> = ({
             : '퍼스널 컬러 진단 요청에 실패했습니다.',
         );
       }
-      setResult(data as DiagnosisResult);
+      const parsed = data as DiagnosisResult;
+      setResult(parsed);
+      if (parsed.isPortraitSuitable && isPersonalColorTone(parsed.seasonCategory)) {
+        onSelectTone(parsed.seasonCategory);
+      }
       window.setTimeout(() => {
         resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
@@ -193,10 +220,30 @@ export const PersonalColorView: React.FC<PersonalColorViewProps> = ({
     }
   };
 
+  const toneCuratedRecommendations: ProductRecommendation[] | null = selectedTone
+    ? PERSONAL_COLOR_META[selectedTone].rankedProductOrder
+        .map((productId) => {
+          const product = PRODUCTS.find((p) => p.id === productId);
+          if (!product) return null;
+          const color =
+            product.colors.find((c) => c.recommendedTones?.includes(selectedTone)) ??
+            product.colors[0];
+          return {
+            productId: product.id,
+            colorId: color.id,
+            reason: `${PERSONAL_COLOR_META[selectedTone].fullName}에 어울리는 ${color.name} 쉐이드 · ${color.description}`,
+          };
+        })
+        .filter((item): item is ProductRecommendation => item !== null)
+    : null;
+
   const activeRecommendationSource =
-    result && result.isPortraitSuitable && result.recommendations.length > 0
+    result &&
+    result.isPortraitSuitable &&
+    result.recommendations.length > 0 &&
+    (!selectedTone || result.seasonCategory === selectedTone)
       ? result.recommendations
-      : DEFAULT_RECOMMENDATIONS;
+      : toneCuratedRecommendations ?? DEFAULT_RECOMMENDATIONS;
 
   const resolvedRecommendations = activeRecommendationSource
     .map((rec) => {
@@ -419,7 +466,17 @@ export const PersonalColorView: React.FC<PersonalColorViewProps> = ({
                   {result.seasonType}
                 </h2>
               </div>
-              <p className="text-xs text-[#6A6560]">{result.lightingNote}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-xs text-[#6A6560]">{result.lightingNote}</p>
+                <button
+                  type="button"
+                  onClick={onNavigateHome}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <span>내 톤 맞춤 배너·랭킹 보기</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -498,26 +555,75 @@ export const PersonalColorView: React.FC<PersonalColorViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6E1DA] pb-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6560]">
-              CURATED SHADES
+              {selectedTone ? `${PERSONAL_COLOR_META[selectedTone].kicker}` : 'CURATED SHADES'}
             </p>
             <h2 className="mt-1 font-display text-2xl md:text-3xl font-semibold text-[#18171A]">
-              제품 추천
+              {selectedTone ? `${PERSONAL_COLOR_META[selectedTone].fullName} 제품 추천` : '제품 추천'}
             </h2>
           </div>
-          {result && result.isPortraitSuitable ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedTone && (
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors cursor-pointer"
+              >
+                <span>홈에서 배너·랭킹 보기</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {result && result.isPortraitSuitable && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#E6E1DA] bg-white text-[#18171A] rounded-lg hover:border-[#18171A] transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>다른 사진으로 다시 진단하기</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Manual Tone Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white border border-[#E6E1DA]">
+          <span className="text-xs font-semibold text-[#18171A]">
+            톤 직접 선택하기
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#E6E1DA] bg-white text-[#18171A] rounded-lg hover:border-[#18171A] transition-colors self-start md:self-auto cursor-pointer"
+              onClick={() => onSelectTone(null)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                selectedTone === null
+                  ? 'bg-[#18171A] text-white border-[#18171A]'
+                  : 'bg-[#FAF9F7] text-[#6A6560] border-[#E6E1DA] hover:text-[#18171A]'
+              }`}
             >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>다른 사진으로 다시 진단하기</span>
+              전체
             </button>
-          ) : (
-            <p className="text-sm text-[#6A6560]">
-              퍼스널 컬러 진단 시 내 톤에 맞는 맞춤 쉐이드로 자동 추천됩니다
-            </p>
-          )}
+            {PERSONAL_COLOR_TONE_LIST.map((tone) => {
+              const isSelected = selectedTone === tone.id;
+              return (
+                <button
+                  key={tone.id}
+                  type="button"
+                  onClick={() => onSelectTone(tone.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#18171A] text-white border-[#18171A]'
+                      : 'bg-[#FAF9F7] text-[#18171A] border-[#E6E1DA] hover:border-[#18171A]'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                    style={{ backgroundColor: tone.accentHex }}
+                  />
+                  <span>{tone.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -18,6 +18,10 @@ const CATALOG_REFERENCE = `
 [CLUB CLIO 제품 & 쉐이드 목록]
 1. productId: "pro-eye-palette-air" (프로 아이 팔레트 에어)
    - colorId: "roasted-chestnut-cappuccino" | name: "굽굽밤푸치노" | tone: 가을 딥 웜 / 구운 밤과 카푸치노 로스팅 브라운 12구
+   - colorId: "02-rose-connect" | name: "02 로즈 커넥트" | tone: 봄 웜·가을 웜 뉴트럴 로즈 / 로지 피치·코랄 브라운 12구
+   - colorId: "03-mute-library" | name: "03 뮤트 라이브러리" | tone: 여름 쿨 뮤트·가을 뮤트 / 차분한 올 매트 모브·토프 브라운 12구
+   - colorId: "04-pink-pairing" | name: "04 핑크 페어링" | tone: 여름 쿨·겨울 쿨 / 맑은 쿨 핑크·라벤더 글리터·토프 브라운 12구
+   - colorId: "22-sugar-afternoon" | name: "22 슈가 애프터눈" | tone: 여름 쿨 라이트·겨울 쿨·봄 웜 라이트 / 파스텔 딸기우유 핑크·타로 라벤더 12구
 2. productId: "twinkle-pop-gel-glitter" (트윙클 팝 젤 글리터)
    - colorId: "opal-sparkle" | name: "01 오팔 스파클" | tone: 샴페인 골드 웜 글리터
    - colorId: "fairy-pink" | name: "02 페어리 핑크" | tone: 베이비 핑크 · 블루 오팔 쿨 글리터

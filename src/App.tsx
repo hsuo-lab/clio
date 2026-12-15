@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import {
   COLLECTIONS,
   CollectionId,
   HERO_SLIDES,
   NavCategory,
+  PERSONAL_COLOR_META,
+  PERSONAL_COLOR_TONE_LIST,
   PRODUCTS,
+  PersonalColorTone,
   Product,
   ProductColor,
   assetUrl,
@@ -48,6 +51,7 @@ export default function App() {
   const [heroColorImgFailed, setHeroColorImgFailed] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [activePersonalColor, setActivePersonalColor] = useState(false);
+  const [selectedTone, setSelectedTone] = useState<PersonalColorTone | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
@@ -126,18 +130,69 @@ export default function App() {
     };
   }, [searchOpen]);
 
-  // Auto-advance hero slide over time (pauses on hover/focus or overlays)
+  // Auto-advance hero slide over time (pauses on hover/focus, overlays, or active tone filter)
   useEffect(() => {
-    if (activeCollection || activePersonalColor || cartOpen || searchOpen || isHeroPaused) return;
+    if (
+      activeCollection ||
+      activePersonalColor ||
+      selectedTone ||
+      cartOpen ||
+      searchOpen ||
+      isHeroPaused
+    ) {
+      return;
+    }
     const timer = window.setInterval(() => {
       setSlideDirection(1);
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, HERO_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [activeCollection, activePersonalColor, cartOpen, searchOpen, isHeroPaused, heroIndex]);
+  }, [
+    activeCollection,
+    activePersonalColor,
+    selectedTone,
+    cartOpen,
+    searchOpen,
+    isHeroPaused,
+    heroIndex,
+  ]);
 
   const handleSelectColor = (productId: string, colorId: string) => {
     setSelectedColors((prev) => ({ ...prev, [productId]: colorId }));
+  };
+
+  const handleSelectTone = (tone: PersonalColorTone | null) => {
+    setSelectedTone(tone);
+    if (tone) {
+      const meta = PERSONAL_COLOR_META[tone];
+      const targetSlideIdx = HERO_SLIDES.indexOf(meta.heroCollectionId);
+      if (targetSlideIdx >= 0) {
+        setSlideDirection(targetSlideIdx >= heroIndex ? 1 : -1);
+        setHeroIndex(targetSlideIdx);
+      }
+      setSelectedColors((prev) => {
+        const next = { ...prev };
+        for (const product of PRODUCTS) {
+          if (product.id === meta.heroProductId) {
+            next[product.id] = meta.heroColorId;
+          } else {
+            const matched = product.colors.find((c) =>
+              c.recommendedTones?.includes(tone),
+            );
+            next[product.id] = matched ? matched.id : product.colors[0].id;
+          }
+        }
+        return next;
+      });
+    } else {
+      setSelectedColors(() => {
+        const reset: Record<string, string> = {};
+        for (const product of PRODUCTS) {
+          reset[product.id] = product.colors[0].id;
+        }
+        return reset;
+      });
+    }
   };
 
   const handleAddToCart = (
@@ -234,23 +289,47 @@ export default function App() {
     }, 40);
   };
 
-  const top3Products = useMemo(
-    () =>
-      PRODUCTS.filter((p) => p.rank !== undefined).sort(
+  const selectedToneMeta = selectedTone ? PERSONAL_COLOR_META[selectedTone] : null;
+
+  const displayedRankingProducts = useMemo(() => {
+    if (!selectedTone) {
+      return PRODUCTS.filter((p) => p.rank !== undefined).sort(
         (a, b) => (a.rank ?? 99) - (b.rank ?? 99),
-      ),
-    [],
-  );
+      );
+    }
+
+    const order = PERSONAL_COLOR_META[selectedTone].rankedProductOrder;
+    return order
+      .map((productId) => {
+        const product = PRODUCTS.find((p) => p.id === productId);
+        if (!product) return null;
+        const matchedColors = product.colors.filter((c) =>
+          c.recommendedTones?.includes(selectedTone),
+        );
+        return {
+          ...product,
+          colors: matchedColors.length > 0 ? matchedColors : product.colors,
+        };
+      })
+      .filter((p): p is Product => p !== null);
+  }, [selectedTone]);
 
   const currentHeroCollectionId = HERO_SLIDES[heroIndex];
   const currentHeroMeta = COLLECTIONS[currentHeroCollectionId];
   const currentHeroProduct =
     PRODUCTS.find((p) => p.id === currentHeroMeta.heroProductId) ?? PRODUCTS[0];
-  const currentHeroColorId =
-    selectedColors[currentHeroProduct.id] ?? currentHeroProduct.colors[0].id;
+  const currentHeroColors = useMemo(() => {
+    if (!selectedTone) return currentHeroProduct.colors;
+    const matched = currentHeroProduct.colors.filter((c) =>
+      c.recommendedTones?.includes(selectedTone),
+    );
+    return matched.length > 0 ? matched : currentHeroProduct.colors;
+  }, [currentHeroProduct, selectedTone]);
+
+  const currentHeroColorId = selectedColors[currentHeroProduct.id];
   const currentHeroColor =
-    currentHeroProduct.colors.find((c) => c.id === currentHeroColorId) ??
-    currentHeroProduct.colors[0];
+    currentHeroColors.find((c) => c.id === currentHeroColorId) ??
+    currentHeroColors[0];
 
   useEffect(() => {
     setHeroColorImgFailed(false);
@@ -259,7 +338,10 @@ export default function App() {
   const currentHeroFullBleedImage =
     currentHeroCollectionId === 'collection-base' && !foundationBannerImgFailed
       ? assetUrl('assets/aistudio/image_c3528ab4.png')
-      : currentHeroColor.imageUrl && !heroColorImgFailed
+      : currentHeroCollectionId === 'collection-eye' &&
+          currentHeroColor.id === 'roasted-chestnut-cappuccino' &&
+          currentHeroColor.imageUrl &&
+          !heroColorImgFailed
         ? currentHeroColor.imageUrl
         : null;
 
@@ -494,6 +576,8 @@ export default function App() {
       {/* Main Content */}
       {activePersonalColor ? (
         <PersonalColorView
+          selectedTone={selectedTone}
+          onSelectTone={handleSelectTone}
           onAddToCart={handleAddToCart}
           onSelectColor={handleSelectColor}
           onOpenCollection={handleOpenCollection}
@@ -514,9 +598,74 @@ export default function App() {
         />
       ) : (
         <main className="flex-1">
+          {/* Personal Color Filter Bar */}
+          <section
+            aria-label="퍼스널 컬러 톤 선택"
+            className="max-w-[1200px] mx-auto px-6 pt-6"
+          >
+            <div className="bg-white border border-[#E6E1DA] rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <span className="text-[11px] font-semibold tracking-[0.14em] text-[#B91C3C] shrink-0">
+                  PERSONAL COLOR
+                </span>
+                <span className="text-xs text-[#6A6560] truncate">
+                  {selectedToneMeta
+                    ? `${selectedToneMeta.fullName} · ${selectedToneMeta.shortDesc}`
+                    : '퍼스널 컬러를 선택하면 배너와 랭킹이 톤에 맞게 추천됩니다'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectTone(null)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    selectedTone === null
+                      ? 'bg-[#18171A] text-white border-[#18171A]'
+                      : 'bg-[#FAF9F7] text-[#6A6560] border-[#E6E1DA] hover:text-[#18171A]'
+                  }`}
+                >
+                  전체
+                </button>
+                {PERSONAL_COLOR_TONE_LIST.map((tone) => {
+                  const isSelected = selectedTone === tone.id;
+                  return (
+                    <button
+                      key={tone.id}
+                      type="button"
+                      onClick={() =>
+                        handleSelectTone(isSelected ? null : tone.id)
+                      }
+                      aria-pressed={isSelected}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#18171A] text-white border-[#18171A]'
+                          : 'bg-[#FAF9F7] text-[#18171A] border-[#E6E1DA] hover:border-[#18171A]'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: tone.accentHex }}
+                      />
+                      <span>{tone.label}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={handleOpenPersonalColor}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#E6E1DA] bg-white text-[#B91C3C] hover:border-[#B91C3C] transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>AI 사진 진단</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Section 1: Storefront Hero Campaign */}
           <section
-            className="max-w-[1200px] mx-auto px-6 pt-8 pb-14"
+            className="max-w-[1200px] mx-auto px-6 pt-5 pb-14"
             onMouseEnter={() => setIsHeroPaused(true)}
             onMouseLeave={() => setIsHeroPaused(false)}
             onFocusCapture={() => setIsHeroPaused(true)}
@@ -525,7 +674,7 @@ export default function App() {
             <div className="bg-white border border-[#E6E1DA] rounded-2xl overflow-hidden">
               <AnimatePresence mode="wait" custom={slideDirection}>
                 <motion.div
-                  key={currentHeroCollectionId}
+                  key={`${currentHeroCollectionId}-${selectedTone ?? 'all'}`}
                   custom={slideDirection}
                   initial={
                     prefersReducedMotion
@@ -547,11 +696,17 @@ export default function App() {
                   {/* Left Copy & Color Selector */}
                   <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-between gap-8">
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold tracking-[0.18em] text-[#B91C3C]">
-                          {currentHeroMeta.kicker}
+                          {selectedToneMeta &&
+                          currentHeroCollectionId ===
+                            selectedToneMeta.heroCollectionId
+                            ? `${selectedToneMeta.kicker} · ${selectedToneMeta.fullName} 추천`
+                            : selectedToneMeta
+                              ? `${currentHeroMeta.kicker} · ${selectedToneMeta.label} 톤 맞춤`
+                              : currentHeroMeta.kicker}
                         </p>
-                        <span className="text-xs text-[#6A6560] tabular-nums">
+                        <span className="text-xs text-[#6A6560] tabular-nums shrink-0">
                           0{heroIndex + 1} / 0{HERO_SLIDES.length}
                         </span>
                       </div>
@@ -561,11 +716,15 @@ export default function App() {
                       </h1>
 
                       <p className="text-base text-[#6A6560] leading-relaxed max-w-md">
-                        {currentHeroCollectionId === 'collection-eye'
-                          ? "가을 한정 풍년 다방 콜라보 신제품 출시! '굽굽밤푸치노'"
-                          : currentHeroCollectionId === 'collection-base'
-                            ? '얇고 부드러운 포뮬러로 빈틈없이 밀착'
-                            : currentHeroMeta.subtitle}
+                        {selectedToneMeta &&
+                        currentHeroCollectionId ===
+                          selectedToneMeta.heroCollectionId
+                          ? selectedToneMeta.heroSubtitle
+                          : currentHeroCollectionId === 'collection-eye'
+                            ? "가을 한정 풍년 다방 콜라보 신제품 출시! '굽굽밤푸치노'"
+                            : currentHeroCollectionId === 'collection-base'
+                              ? '얇고 부드러운 포뮬러로 빈틈없이 밀착'
+                              : currentHeroMeta.subtitle}
                       </p>
                     </div>
 
@@ -574,21 +733,21 @@ export default function App() {
                       <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E6E1DA] space-y-2.5">
                         <div className="flex items-center justify-between text-xs text-[#6A6560]">
                           <span className="font-semibold text-[#18171A]">
-                            COLORS
+                            {selectedToneMeta
+                              ? `${selectedToneMeta.label} 맞춤 COLORS`
+                              : 'COLORS'}
                           </span>
                           <span>{currentHeroColor.toneLabel}</span>
                         </div>
 
                         <div
                           className={`grid gap-2.5 ${
-                            currentHeroProduct.colors.length === 1
+                            currentHeroColors.length === 1
                               ? 'grid-cols-1'
-                              : currentHeroProduct.colors.length >= 3
-                                ? 'grid-cols-2 sm:grid-cols-3'
-                                : 'grid-cols-2'
+                              : 'grid-cols-2'
                           }`}
                         >
-                          {currentHeroProduct.colors.map((color) => {
+                          {currentHeroColors.map((color) => {
                             const isSelected = color.id === currentHeroColor.id;
                             return (
                               <button
@@ -756,19 +915,22 @@ export default function App() {
                     <span className="text-xs text-[#6A6560] tabular-nums shrink-0">
                       0{idx + 1}
                     </span>
-                    {isActive && !isHeroPaused && !prefersReducedMotion && (
-                      <motion.span
-                        key={`progress-${heroIndex}`}
-                        aria-hidden="true"
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{
-                          duration: HERO_INTERVAL_MS / 1000,
-                          ease: 'linear',
-                        }}
-                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#18171A] origin-left"
-                      />
-                    )}
+                    {isActive &&
+                      !selectedTone &&
+                      !isHeroPaused &&
+                      !prefersReducedMotion && (
+                        <motion.span
+                          key={`progress-${heroIndex}`}
+                          aria-hidden="true"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{
+                            duration: HERO_INTERVAL_MS / 1000,
+                            ease: 'linear',
+                          }}
+                          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#18171A] origin-left"
+                        />
+                      )}
                   </button>
                 );
               })}
@@ -783,29 +945,60 @@ export default function App() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6E1DA] pb-5">
               <div>
                 <p className="text-xs font-semibold tracking-[0.16em] text-[#B91C3C]">
-                  REAL-TIME RANKING
+                  {selectedToneMeta
+                    ? `${selectedToneMeta.kicker} · TONE RANKING`
+                    : 'REAL-TIME RANKING'}
                 </p>
                 <h2 className="mt-1 font-display text-2xl md:text-3xl font-semibold text-[#18171A]">
-                  인기 랭킹 (BEST RANKING)
+                  {selectedToneMeta
+                    ? `${selectedToneMeta.fullName} 맞춤 베스트 랭킹`
+                    : '인기 랭킹 (BEST RANKING)'}
                 </h2>
               </div>
-              <p className="text-sm text-[#6A6560]">
-                클럽 클리오 멤버들이 가장 사랑하는 베스트 제품
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-[#6A6560]">
+                  {selectedToneMeta
+                    ? `${selectedToneMeta.shortDesc}에 맞춰 추천된 베스트 제품과 쉐이드`
+                    : '클럽 클리오 멤버들이 가장 사랑하는 베스트 제품'}
+                </p>
+                {selectedToneMeta && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTone(null)}
+                    className="px-3 py-1.5 text-xs font-semibold border border-[#E6E1DA] bg-white text-[#18171A] rounded-lg hover:border-[#18171A] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    전체 보기
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {top3Products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  selectedColorId={selectedColors[product.id] ?? product.colors[0].id}
-                  onSelectColor={handleSelectColor}
-                  onAddToCart={(prod, col) => handleAddToCart(prod, col, 1)}
-                  onOpenDetail={(prod) => handleOpenCollection(prod.collectionId)}
-                  showRank
-                />
-              ))}
+            <div
+              className={`grid grid-cols-1 gap-6 ${
+                displayedRankingProducts.length >= 3
+                  ? 'md:grid-cols-3'
+                  : 'md:grid-cols-2'
+              }`}
+            >
+              {displayedRankingProducts.map((product, idx) => {
+                const currentSelectedId = selectedColors[product.id];
+                const resolvedColorId =
+                  product.colors.some((c) => c.id === currentSelectedId)
+                    ? currentSelectedId
+                    : product.colors[0].id;
+                return (
+                  <ProductCard
+                    key={`${product.id}-${selectedTone ?? 'all'}`}
+                    product={product}
+                    selectedColorId={resolvedColorId}
+                    onSelectColor={handleSelectColor}
+                    onAddToCart={(prod, col) => handleAddToCart(prod, col, 1)}
+                    onOpenDetail={(prod) => handleOpenCollection(prod.collectionId)}
+                    showRank
+                    displayRank={selectedTone ? idx + 1 : undefined}
+                  />
+                );
+              })}
             </div>
           </section>
         </main>
