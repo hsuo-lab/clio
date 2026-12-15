@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Menu, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
 import {
   COLLECTIONS,
   CollectionId,
@@ -52,6 +52,7 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [activePersonalColor, setActivePersonalColor] = useState(false);
   const [selectedTone, setSelectedTone] = useState<PersonalColorTone | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
@@ -245,6 +246,7 @@ export default function App() {
     setActivePersonalColor(false);
     setActiveCollection(null);
     setActiveNav(null);
+    setMobileMenuOpen(false);
     window.history.replaceState(null, '', '#home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -253,6 +255,7 @@ export default function App() {
     setActivePersonalColor(false);
     setActiveCollection(id);
     setActiveNav(id === 'collection-eye' ? 'EYES' : 'CUSHION');
+    setMobileMenuOpen(false);
     window.history.replaceState(null, '', `#${id}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -261,12 +264,14 @@ export default function App() {
     setActiveCollection(null);
     setActivePersonalColor(true);
     setActiveNav(null);
+    setMobileMenuOpen(false);
     window.history.replaceState(null, '', '#personal-color');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavClick = (navId: NavCategory) => {
     setActiveNav(navId);
+    setMobileMenuOpen(false);
     if (navId === 'EYES') {
       handleOpenCollection('collection-eye');
       return;
@@ -387,18 +392,34 @@ export default function App() {
     <div id="home" className="min-h-screen flex flex-col bg-[#FAF9F7] text-[#18171A]">
       {/* Top Bar */}
       <header className="sticky top-0 z-40 bg-[#FAF9F7]/95 backdrop-blur-sm border-b border-[#E6E1DA]">
-        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-4 md:gap-6">
-          {/* Zone 1: Brand Wordmark */}
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavigateHome();
-            }}
-            className="font-display text-xl font-bold tracking-[0.08em] text-[#18171A] whitespace-nowrap shrink-0"
-          >
-            CLUB CLIO
-          </a>
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5 sm:gap-4 md:gap-6">
+          {/* Zone 1: Mobile Hamburger + Brand Wordmark */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              className="md:hidden w-9 h-9 rounded-lg border border-[#E6E1DA] bg-white flex items-center justify-center text-[#18171A] hover:border-[#18171A] transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Menu className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+            <a
+              href="#home"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigateHome();
+              }}
+              className="font-display text-lg sm:text-xl font-bold tracking-[0.08em] text-[#18171A] whitespace-nowrap shrink-0"
+            >
+              CLUB CLIO
+            </a>
+          </div>
 
           {/* Zone 2: Single-Line Nav Links */}
           <nav
@@ -564,13 +585,57 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 h-9 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-9 text-xs font-semibold bg-[#18171A] text-white rounded-lg hover:bg-[#B91C3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="tabular-nums">쇼핑백 ({totalCartCount})</span>
             </button>
           </div>
         </div>
+
+        {/* Mobile Hamburger Dropdown Menu */}
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-nav-drawer"
+            aria-label="모바일 주 메뉴"
+            className="md:hidden border-t border-[#E6E1DA] bg-white px-4 py-3 space-y-1"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNavClick(item.id);
+                  }}
+                  className={`block px-3 py-2.5 rounded-lg text-xs font-semibold tracking-[0.12em] transition-colors ${
+                    isActive
+                      ? 'bg-[#FAF9F7] text-[#18171A]'
+                      : 'text-[#6A6560] hover:bg-[#FAF9F7] hover:text-[#18171A]'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+            <a
+              href="#personal-color"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenPersonalColor();
+              }}
+              className={`block px-3 py-2.5 rounded-lg text-xs font-semibold tracking-[0.12em] transition-colors ${
+                activePersonalColor
+                  ? 'bg-[#FAF9F7] text-[#B91C3C]'
+                  : 'text-[#6A6560] hover:bg-[#FAF9F7] hover:text-[#18171A]'
+              }`}
+            >
+              퍼스널 컬러
+            </a>
+          </nav>
+        )}
       </header>
 
       {/* Main Content */}
@@ -601,14 +666,14 @@ export default function App() {
           {/* Personal Color Filter Bar */}
           <section
             aria-label="퍼스널 컬러 톤 선택"
-            className="max-w-[1200px] mx-auto px-6 pt-6"
+            className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6"
           >
             <div className="bg-white border border-[#E6E1DA] rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span className="text-[11px] font-semibold tracking-[0.14em] text-[#B91C3C] shrink-0">
                   PERSONAL COLOR
                 </span>
-                <span className="text-xs text-[#6A6560] truncate">
+                <span className="text-xs text-[#6A6560]">
                   {selectedToneMeta
                     ? `${selectedToneMeta.fullName} · ${selectedToneMeta.shortDesc}`
                     : '퍼스널 컬러를 선택하면 배너와 랭킹이 톤에 맞게 추천됩니다'}
@@ -665,7 +730,7 @@ export default function App() {
 
           {/* Section 1: Storefront Hero Campaign */}
           <section
-            className="max-w-[1200px] mx-auto px-6 pt-5 pb-14"
+            className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-5 pb-14"
             onMouseEnter={() => setIsHeroPaused(true)}
             onMouseLeave={() => setIsHeroPaused(false)}
             onFocusCapture={() => setIsHeroPaused(true)}
@@ -691,10 +756,10 @@ export default function App() {
                     duration: 0.42,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
+                  className="flex flex-col lg:grid lg:grid-cols-12 items-stretch"
                 >
-                  {/* Left Copy & Color Selector */}
-                  <div className="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-8 md:p-12 flex flex-col justify-between gap-8">
+                  {/* Left Copy & Color Selector (2nd on mobile, 1st on desktop) */}
+                  <div className="order-2 lg:order-1 lg:col-span-6 p-5 sm:p-8 md:p-12 flex flex-col justify-between gap-6 sm:gap-8">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold tracking-[0.18em] text-[#B91C3C]">
@@ -711,11 +776,11 @@ export default function App() {
                         </span>
                       </div>
 
-                      <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#18171A] leading-[1.15]">
+                      <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-semibold text-[#18171A] leading-[1.15]">
                         {currentHeroMeta.title}
                       </h1>
 
-                      <p className="text-base text-[#6A6560] leading-relaxed max-w-md">
+                      <p className="text-sm sm:text-base text-[#6A6560] leading-relaxed max-w-md">
                         {selectedToneMeta &&
                         currentHeroCollectionId ===
                           selectedToneMeta.heroCollectionId
@@ -744,7 +809,7 @@ export default function App() {
                           className={`grid gap-2.5 ${
                             currentHeroColors.length === 1
                               ? 'grid-cols-1'
-                              : 'grid-cols-2'
+                              : 'grid-cols-1 md:grid-cols-2'
                           }`}
                         >
                           {currentHeroColors.map((color) => {
@@ -823,12 +888,12 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Right Studio Product Stage */}
+                  {/* Right Studio Product Stage (1st on mobile, 2nd on desktop) */}
                   <div
-                    className={`order-1 lg:order-2 lg:col-span-6 relative min-h-[300px] sm:min-h-[340px] transition-colors duration-300 cursor-pointer overflow-hidden ${
+                    className={`order-1 lg:order-2 lg:col-span-6 relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[380px] transition-colors duration-300 cursor-pointer overflow-hidden ${
                       currentHeroFullBleedImage
                         ? 'flex flex-col justify-end'
-                        : 'p-8 sm:p-10 flex flex-col items-center justify-center'
+                        : 'p-6 sm:p-10 flex flex-col items-center justify-center'
                     }`}
                     style={{ backgroundColor: currentHeroMeta.accentBg }}
                     onClick={() => handleOpenCollection(currentHeroCollectionId)}
@@ -886,7 +951,7 @@ export default function App() {
             </div>
 
             {/* Clean Collection Quick Links Strip with Auto-Progress Indicator */}
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
               {HERO_SLIDES.map((slideId, idx) => {
                 const meta = COLLECTIONS[slideId];
                 const isActive = idx === heroIndex;
@@ -940,7 +1005,7 @@ export default function App() {
           {/* Section 2: REAL-TIME RANKING (BEST RANKING Top 3) */}
           <section
             id="best-ranking"
-            className="max-w-[1200px] mx-auto px-6 py-12 space-y-8"
+            className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 space-y-8"
           >
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6E1DA] pb-5">
               <div>
@@ -1006,7 +1071,7 @@ export default function App() {
 
       {/* Clean Editorial Footer */}
       <footer className="mt-12 border-t border-[#E6E1DA] bg-white">
-        <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-8">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 space-y-8">
           <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
             <div className="space-y-3">
               <span className="font-display text-lg font-bold tracking-[0.08em] text-[#18171A] block">
